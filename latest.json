@@ -1,6 +1,6 @@
 {
- "build": 7,
- "file": "DayZCompanion-7.exe",
- "sha256": "19c9aab00860a1e233c411bcf2b62c095dc566e8b79c5f9a5a6cb0debe9f7929",
- "notes": "New: drag your dot to a sign's real spot and the app remembers it for next time."
+ "build": 8,
+ "file": "DayZCompanion-8.exe",
+ "sha256": "df819cc7fabcb525979363d0a5f5bdeb25acddffb5e4c8457036abe13eabbc9b",
+ "notes": "New: the map zooms to your dot when it moves. You can turn that off under Your position."
 }
