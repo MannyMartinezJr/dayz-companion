@@ -37,6 +37,18 @@ func TestLocate(t *testing.T) {
 	}
 }
 
+func TestSignIdentity(t *testing.T) {
+	a, _ := loadAtlas()
+	f := a.locate([]string{"plate"}, [][]string{{"ЗАБОЛОТЬЕ", "200 м"}})
+	if f == nil || f.Sign != "zabolote 200" || !f.Post {
+		t.Fatalf("%+v", f)
+	}
+	f = a.locate([]string{"white"}, [][]string{{"ПОЛЯНА"}})
+	if f == nil || f.Sign != "polyana" || f.Post {
+		t.Fatalf("%+v", f)
+	}
+}
+
 func TestPictureSizes(t *testing.T) {
 	if _, err := fromScreen(640, 360, make([]byte, 4*640*360)); !errors.Is(err, errBlack) {
 		t.Fatal(err)

@@ -174,7 +174,7 @@ func (s *spotter) look(p *picture, now time.Time) (*Fix, error) {
 	}
 	f.At = now.UnixMilli()
 	same := func(o *Fix, within time.Duration) bool {
-		return o != nil && o.X == f.X && o.Z == f.Z && f.At-o.At < within.Milliseconds()
+		return o != nil && o.X == f.X && o.Z == f.Z && o.Sign == f.Sign && f.At-o.At < within.Milliseconds()
 	}
 	if !f.sure && !same(s.pending, 15*time.Second) && !same(s.last, 10*time.Minute) {
 		s.pending = f

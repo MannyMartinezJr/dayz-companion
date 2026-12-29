@@ -28,7 +28,7 @@ function save(){
   return saving;
 }
 function normalise(){
-  state.servers??={};state.layers??={};if(state.follow===undefined)state.follow=true;
+  state.servers??={};state.signs??=[];state.layers??={};if(state.follow===undefined)state.follow=true;
   if(!state.servers[state.current])state.current=Object.keys(state.servers)[0];
 }
 const cur=()=>state.servers[state.current];
@@ -107,8 +107,8 @@ function render(){
   if(c.me){
     const me=c.me,pin=L.marker(ll(me.x,me.z),{icon:L.divIcon({className:'me',html:'<i></i>',iconSize:[18,18]}),zIndexOffset:1000,draggable:true,title:me.name?'You, near '+me.name+' at '+clock(me.at)+'. Drag to correct.':'You. Drag to correct.'});
     meMarker=L.layerGroup([pin]).addTo(map);
-    if(me.acc)meMarker.addLayer(L.circle(ll(me.x,me.z),{radius:me.acc,color:'#2f8cff',weight:1.5,fillOpacity:.12,interactive:false}));
-    pin.on('dragend',()=>{const p=pin.getLatLng();if(inside(p)){c.me={x:Math.round(p.lng),z:Math.round(p.lat),at:Date.now()};save()}render()});
+    if(me.acc)meMarker.addLayer(L.circle(ll(me.cx??me.x,me.cz??me.z),{radius:me.acc,color:'#2f8cff',weight:1.5,fillOpacity:.12,interactive:false}));
+    pin.on('dragend',()=>{const p=pin.getLatLng();if(inside(p))placeMe(Math.round(p.lng),Math.round(p.lat));else render()});
   }
   note();watchNote();
 }
@@ -136,7 +136,7 @@ map.on('contextmenu',e=>{
   if(!inside(e.latlng))return;const x=Math.round(e.latlng.lng),z=Math.round(e.latlng.lat);
   const a=el('button',{textContent:'Add a marker'}),h=el('button',{textContent:"I'm here"});
   a.onclick=()=>edit({kind:'stash',name:'',note:'',x,z});
-  h.onclick=()=>{cur().me={x,z,at:Date.now()};map.closePopup();render();save()};
+  h.onclick=()=>{map.closePopup();placeMe(x,z)};
   popup(e.latlng,el('div',{className:'pop'},el('b',{textContent:'Grid '+grid(x,z)}),el('div',{},a,h)));
 });
 function use(key){if(key===state.current)return;map.closePopup();state.current=key;render();save()}
@@ -162,16 +162,38 @@ function watchNote(){
   const me=cur().me,says={starting:'Starting...',watching:'Watching DayZ for signs.',closed:'Waiting for DayZ to open.',background:'DayZ is behind another window. Reading starts again when you go back to it.',
     black:"Windows gives me an empty picture of DayZ. In DayZ's video settings, try a borderless or windowed display mode.",off:'Off. When on, this looks at your DayZ window every few seconds. Pictures are not saved or sent.'};
   $('watch').checked=watch.on;
-  $('watchNote').textContent=(says[watch.state]??watch.state)+(me?.name?' Last sign: '+me.name+', '+clock(me.at)+', grid '+grid(me.x,me.z)+'.':'');
+  $('watchNote').textContent=(says[watch.state]??watch.state)+(me?.name?' Last sign: '+me.name+(me.saved?' (your saved spot)':'')+', '+clock(me.at)+', grid '+grid(me.x,me.z)+'.'+(me.saved||!me.sign?'':' Drag the dot to where the sign stands to make it exact.'):'');
   $('goMe').hidden=!me;
+}
+// Saved sign spots are shared by all servers, since the map is the same.
+function placeMe(x,z){
+  const old=cur().me,fresh=old?.sign&&Date.now()-old.at<15*60e3;
+  cur().me={x,z,at:Date.now()};render();save();
+  if(fresh)toast('Is this where the '+old.name+' sign stands?',()=>{const before=state.signs;learn(old,x,z);toast('Saved. Next time that sign puts you here.',()=>{state.signs=before;save()})},'Yes, remember it',30000);
+}
+function learn({sign,name,post},x,z){
+  // a spot close to a saved one corrects it; a trail post only ever has one
+  state.signs=state.signs.filter(s=>s.sign!==sign||!post&&Math.hypot(s.x-x,s.z-z)>150);
+  state.signs.push({sign,name,x,z});cur().me={x,z,acc:post?0:50,name,sign,post,at:Date.now()};render();save();
 }
 function takeFix(f){
   if(!f||f.at<=(state.lastFix||0))return;
   const me=cur().me;state.lastFix=f.at;
   // a spot you set by hand is more exact than the sign it lies near, for as long as it is fresh
-  const byHand=me&&!me.acc&&f.at-(me.at||0)<10*60e3&&Math.hypot(me.x-f.x,me.z-f.z)<=f.acc;
-  if(!byHand){const p=ll(f.x,f.z),moved=!me||me.x!==f.x||me.z!==f.z;cur().me={x:f.x,z:f.z,acc:f.acc,name:f.name,at:f.at};render();
-    if(moved&&!map.getBounds().pad(-.1).contains(p))map.panTo(p,{animate:false})}
+  const byHand=me&&!me.sign&&!me.acc&&f.at-(me.at||0)<10*60e3&&Math.hypot(me.x-f.x,me.z-f.z)<=f.acc;
+  if(!byHand){
+    const next={x:f.x,z:f.z,acc:f.acc,name:f.name,sign:f.sign,post:f.post,at:f.at},known=f.sign?state.signs.filter(s=>s.sign===f.sign):[];
+    if(known.length){
+      // several signs carry a town's name: take the saved one nearest to where you just were
+      const from=me&&f.at-(me.at||0)<30*60e3?me:null,far=s=>from?Math.hypot(s.x-from.x,s.z-from.z):0;
+      const s=known.reduceRight((a,b)=>far(b)<far(a)?b:a);
+      Object.assign(next,{x:s.x,z:s.z,saved:true});
+      // it may still be another sign of that town, so keep showing the whole area
+      if(f.post)next.acc=20;else Object.assign(next,{cx:f.x,cz:f.z});
+    }
+    const moved=!me||me.x!==next.x||me.z!==next.z,p=ll(next.x,next.z);cur().me=next;render();
+    if(moved&&!map.getBounds().pad(-.1).contains(p))map.panTo(p,{animate:false});
+  }
   save();
 }
 async function checkWatch(){try{watch=await api('watch')}catch{return}takeFix(watch.fix);watchNote()}

@@ -28,7 +28,9 @@ type Fix struct {
 	Z    int    `json:"z"`
 	Acc  int    `json:"acc"` // roughly how far off it can be, in metres
 	Name string `json:"name"`
-	At   int64  `json:"at"` // Unix ms, also identifies the fix
+	At   int64  `json:"at"`   // Unix ms, also identifies the fix
+	Sign string `json:"sign"` // tells signs apart, as far as their text does
+	Post bool   `json:"post"` // a trail post, which stands in one spot, unlike town signs
 	sure bool   // every letter matched, so one look is enough
 }
 
@@ -213,7 +215,7 @@ func (a *atlas) locate(kinds []string, panels [][]string) *Fix {
 	sure := best.r.score == 1 && len(best.r.key) >= 6
 	for _, s := range a.signs {
 		if s.Altitude > 0 && best.alt != "" && nameKey(s.Text[0]) == best.r.key && best.alt == itoa(s.Altitude) {
-			return &Fix{X: s.X, Z: s.Z, Acc: s.Accuracy, Name: a.title(s.Text[0]) + " trail post", sure: sure}
+			return &Fix{X: s.X, Z: s.Z, Acc: s.Accuracy, Name: a.title(s.Text[0]) + " trail post", Sign: best.r.key + " " + best.alt, Post: true, sure: sure}
 		}
 	}
 	p, ok := a.places[best.r.key]
@@ -224,7 +226,11 @@ func (a *atlas) locate(kinds []string, panels [][]string) *Fix {
 	if !ok {
 		r = 200
 	}
-	return &Fix{X: p.x, Z: p.z, Acc: r, Name: p.name, sure: sure}
+	f := &Fix{X: p.x, Z: p.z, Acc: r, Name: p.name, Sign: best.r.key, sure: sure}
+	if best.alt != "" {
+		f.Sign, f.Post = f.Sign+" "+best.alt, true
+	}
+	return f
 }
 
 // alone says that a panel has no other long line: more lines mean a list of
