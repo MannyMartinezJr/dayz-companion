@@ -1,6 +1,6 @@
 {
- "build": 3,
- "file": "DayZCompanion-3.exe",
- "sha256": "2dbb5bf01349e3788793065021313bd215ab83ab8c0e19b6f2dd3fb1c9215dc4",
- "notes": "Roads, trails and automatic updates."
+ "build": 4,
+ "file": "DayZCompanion-4.exe",
+ "sha256": "c8bf53ef2bc6854383f978e939804c1d46059e795aff784f883a361e56f92b0c",
+ "notes": "Loot spots are now split into buildings, military and wrecks. Hover over a dot to see what it is."
 }
