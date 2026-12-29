@@ -1,6 +1,6 @@
 {
- "build": 4,
- "file": "DayZCompanion-4.exe",
- "sha256": "c8bf53ef2bc6854383f978e939804c1d46059e795aff784f883a361e56f92b0c",
- "notes": "Loot spots are now split into buildings, military and wrecks. Hover over a dot to see what it is."
+ "build": 5,
+ "file": "DayZCompanion-5.exe",
+ "sha256": "c2e694a9afecca6b0c4744c80e98cccf1027dbe61d4e9bdb6dd776ac70223434",
+ "notes": "Castles are now on the map."
 }
