@@ -28,7 +28,7 @@ function save(){
   return saving;
 }
 function normalise(){
-  state.servers??={};state.signs??=[];state.layers??={};if(state.follow===undefined)state.follow=true;
+  state.servers??={};state.signs??=[];state.zoomMe??=true;state.layers??={};if(state.follow===undefined)state.follow=true;
   if(!state.servers[state.current])state.current=Object.keys(state.servers)[0];
 }
 const cur=()=>state.servers[state.current];
@@ -161,7 +161,7 @@ const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit
 function watchNote(){
   const me=cur().me,says={starting:'Starting...',watching:'Watching DayZ for signs.',closed:'Waiting for DayZ to open.',background:'DayZ is behind another window. Reading starts again when you go back to it.',
     black:"Windows gives me an empty picture of DayZ. In DayZ's video settings, try a borderless or windowed display mode.",off:'Off. When on, this looks at your DayZ window every few seconds. Pictures are not saved or sent.'};
-  $('watch').checked=watch.on;
+  $('watch').checked=watch.on;$('zoomMe').checked=state.zoomMe;
   $('watchNote').textContent=(says[watch.state]??watch.state)+(me?.name?' Last sign: '+me.name+(me.saved?' (your saved spot)':'')+', '+clock(me.at)+', grid '+grid(me.x,me.z)+'.'+(me.saved||!me.sign?'':' Drag the dot to where the sign stands to make it exact.'):'');
   $('goMe').hidden=!me;
 }
@@ -192,13 +192,18 @@ function takeFix(f){
       if(f.post)next.acc=20;else Object.assign(next,{cx:f.x,cz:f.z});
     }
     const moved=!me||me.x!==next.x||me.z!==next.z,p=ll(next.x,next.z);cur().me=next;render();
-    if(moved&&!map.getBounds().pad(-.1).contains(p))map.panTo(p,{animate:false});
+    // leave the map alone while a marker is being added or edited
+    if(moved&&!document.querySelector('.leaflet-popup .pop')){
+      if(state.zoomMe)map.setView(p,Math.max(map.getZoom(),next.acc>100?-1:-.5),{animate:false});
+      else if(!map.getBounds().pad(-.1).contains(p))map.panTo(p,{animate:false});
+    }
   }
   save();
 }
 async function checkWatch(){try{watch=await api('watch')}catch{return}takeFix(watch.fix);watchNote()}
 $('watch').onchange=async e=>{state.watch=e.target.checked;save();
   try{await api('watch',{method:'PUT',body:JSON.stringify(state.watch)})}catch(x){toast('Could not switch that. '+x.message)}checkWatch()};
+$('zoomMe').onchange=e=>{state.zoomMe=e.target.checked;save()};
 $('goMe').onclick=()=>{const m=cur().me;if(m)map.setView(ll(m.x,m.z),Math.max(map.getZoom(),-2),{animate:false})};
 
 async function checkUpdate(){
