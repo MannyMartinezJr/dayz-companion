@@ -28,6 +28,8 @@ pl=[]
 for l in open(here+'/names.txt'):
     kind,rest=l.strip().split('|')
     for t in rest.split(';'):
+        m=re.match(r'(.+) @(\d+),(\d+)$',t.strip())
+        if m: pl.append([m[1],kind,int(m[2]),int(m[3])]); continue
         m=re.match(r'(.+) (\d{3}) (\d{3})$',t.strip()); pl.append([m[1],kind,int(m[2])*100+50,S-int(m[3])*100-50])
 json.dump(pl,open(out+'/places.json','w'),separators=(',',':'))
 # checks

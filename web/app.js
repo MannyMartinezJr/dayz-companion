@@ -182,6 +182,8 @@ async function checkUpdate(){
   map.on('zoomend',widen);widen();
   addLayer('cities','Cities',group(['city']),true);
   addLayer('villages','Villages and bases',group(['village','military']),true,{minZoom:-3.5});
+  const tower='<svg viewBox="0 0 16 18" width="16" height="18" aria-hidden="true"><path d="M2 1h3v2h2V1h2v2h2V1h3v6l-1.5 1.5V17h-3.5v-4a1 1 0 0 0-2 0v4H3.5V8.5L2 7z"/></svg>';
+  addLayer('castles','Castles',L.layerGroup(places.filter(p=>p[1]==='castle').map(([n,,x,z])=>L.marker(ll(x,z),{interactive:false,keyboard:false,icon:L.divIcon({className:'place castle',iconSize:[0,0],html:el('div',{innerHTML:tower},el('span',{textContent:n}))})}))),true);
   addLayer('local','Hills, water, landmarks',group(['local','hill','water']),true,{minZoom:-2.5});
   const canvas=L.canvas({padding:.3,pane:'spots'});
   for(const[x,z,t]of spots.spots){const g=SPOTS[spots.types[t][2]];g.dots.push(L.circle(ll(x,z),{radius:g===SPOTS.mil?8:6,stroke:false,fillOpacity:.85,interactive:false,renderer:canvas}))}

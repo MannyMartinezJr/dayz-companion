@@ -26,3 +26,5 @@ button{padding:6px 10px;background:#30363a;color:inherit;border:1px solid #4a525
 .line{width:22px;height:5px;flex:none;border-radius:2px;background:#ffe9a8;border:1px solid #33261a}.line.faint{background:repeating-linear-gradient(90deg,#ffe9a8 0 5px,#33261a 5px 9px)}.line.path{background:repeating-linear-gradient(90deg,#ff9a5a 0 3px,#4a1d0c 3px 6px)}.line.rail{background:repeating-linear-gradient(90deg,#f2f2f2 0 5px,#17191b 5px 10px)}
 .plain #map{background:#96b8c7}
 .plain .place span{color:#1d2022;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}.plain .place.military span{color:#9a1f14}.plain .place.local span,.plain .place.hill span{color:#54462c}.plain .place.water span{color:#1b5674}
+.place.castle svg{position:absolute;transform:translate(-50%,-50%);fill:#e6c8ff;stroke:#2a1838;stroke-width:1.2;paint-order:stroke}.place.castle span{top:18px;font-size:13px;font-weight:600;color:#ecd6ff}
+.plain .place.castle svg{fill:#6b3a94;stroke:#fff}.plain .place.castle span{color:#5b2c83}
