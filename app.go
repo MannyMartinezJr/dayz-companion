@@ -197,7 +197,7 @@ func newToken() string {
 
 // handler serves the page and its data to this computer only. The token stops
 // other programs' web pages from reading or changing the markers.
-func handler(host, token string, st *Store, dirs []string, up *Updater) http.Handler {
+func handler(host, token string, st *Store, dirs []string, up *Updater, wt *Watcher) http.Handler {
 	sub, _ := fs.Sub(webFS, "web")
 	mux := http.NewServeMux()
 	mux.Handle("/", http.FileServer(http.FS(sub)))
@@ -238,6 +238,17 @@ func handler(host, token string, st *Store, dirs []string, up *Updater) http.Han
 			http.Error(w, "Could not save: "+err.Error(), 500)
 		}
 	}))
+	mux.HandleFunc("GET /api/watch", api(func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(wt.Status())
+	}))
+	mux.HandleFunc("PUT /api/watch", api(func(w http.ResponseWriter, r *http.Request) {
+		var on bool
+		if err := json.NewDecoder(io.LimitReader(r.Body, 16)).Decode(&on); err != nil {
+			http.Error(w, "expected true or false", http.StatusBadRequest)
+			return
+		}
+		wt.Set(on)
+	}))
 	mux.HandleFunc("GET /api/update", api(func(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(up.Status())
 	}))
@@ -272,6 +283,8 @@ func start(st *Store, dirs []string) (string, error) {
 	host, token := l.Addr().String(), newToken()
 	up := newUpdater()
 	go up.Run()
-	go http.Serve(l, handler(host, token, st, dirs, up))
+	wt := newWatcher(grabGame)
+	go wt.Run()
+	go http.Serve(l, handler(host, token, st, dirs, up, wt))
 	return "http://" + host + "/#" + token, nil
 }

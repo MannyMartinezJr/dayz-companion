@@ -2,7 +2,9 @@
 
 An unofficial Chernarus map for DayZ on Windows: places, roads, trails, loot tiers, possible vehicle spawns, and your own markers saved separately for each server.
 
-It never touches the running game. It only reads the `.DayZProfile` settings files in `Documents\DayZ` to see which server you joined last. Your markers stay on your PC in `%APPDATA%\DayZ Companion`.
+If you switch on "Read signs while I play", the app looks at the DayZ window every couple of seconds, reads town signs and trail posts, and moves your dot. It copies the picture from the screen like a screenshot tool, only while DayZ is in front. Pictures stay in memory and are never saved or sent.
+
+It never opens the game's process, memory or files. Besides the screen, it only reads the `.DayZProfile` settings files in `Documents\DayZ` to see which server you joined last. Your markers stay on your PC in `%APPDATA%\DayZ Companion`.
 
 When it starts, the app checks the `release` branch of this repository for a newer version, checks the download against its published SHA-256, and swaps it in. The previous version is kept as `DayZCompanion.exe.old`.
 
@@ -14,6 +16,6 @@ When it starts, the app checks the `release` branch of this repository for a new
 
 Map, loot tier and vehicle data © Bohemia Interactive a.s., adapted from [DayZ-Central-Economy](https://github.com/BohemiaInteractive/DayZ-Central-Economy) (brightened, resized and converted; roads and the plain background are traced from the map image). Everything in `web/data` is shared under the [Arma and DayZ Public License Share Alike (ADPL-SA)](https://www.bohemia.net/community/licenses/arma-and-dayz-public-license-share-alike-adpl-sa): attribution, noncommercial, Arma and DayZ only, share alike.
 
-Place name positions from [Survival Servers' DayZ map](https://www.survivalservers.com/tools/dayz-map/). [Leaflet](https://leafletjs.com) is BSD 2-Clause.
+Place name positions from [Survival Servers' DayZ map](https://www.survivalservers.com/tools/dayz-map/). Sign reading uses [Tesseract](https://github.com/tesseract-ocr/tesseract) and its Russian data through [gogosseract](https://github.com/danlock/gogosseract), all Apache 2.0. [Leaflet](https://leafletjs.com) is BSD 2-Clause.
 
 Not affiliated with or authorized by Bohemia Interactive a.s.

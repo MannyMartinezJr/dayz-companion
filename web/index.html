@@ -8,6 +8,11 @@
   <button id="addServer">Add a server by name</button>
   <form id="addForm" hidden><input id="addName" maxlength="80" placeholder="Server name" aria-label="Server name"><button>Add</button></form>
  </section>
+ <section><h2>Your position</h2>
+  <label class="row"><input type="checkbox" id="watch"> Read signs while I play</label>
+  <p id="watchNote" class="note" role="status"></p>
+  <button id="goMe" hidden>Show me on the map</button>
+ </section>
  <section><h2>Find a place</h2>
   <input id="find" list="placeList" placeholder="Town, base, hill..." aria-label="Find a place"><datalist id="placeList"></datalist></section>
  <section><h2>Show on map</h2><div id="layers"></div></section>

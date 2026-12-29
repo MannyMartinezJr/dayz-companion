@@ -58,7 +58,7 @@ func TestStore(t *testing.T) {
 }
 
 func TestLocalOnly(t *testing.T) {
-	h := handler("127.0.0.1:5", "tok", &Store{path: filepath.Join(t.TempDir(), "m")}, nil, &Updater{})
+	h := handler("127.0.0.1:5", "tok", &Store{path: filepath.Join(t.TempDir(), "m")}, nil, &Updater{}, newWatcher(nil))
 	for _, c := range []struct {
 		host, tok string
 		want      int

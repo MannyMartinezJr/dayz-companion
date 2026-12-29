@@ -3,7 +3,7 @@ const TOKEN=location.hash.slice(1), SIZE=15360, $=id=>document.getElementById(id
 const KINDS={stash:['Stash','#b7791f','S'],car:['Car','#2b7a4b','C'],base:['Base','#5a55c9','B'],looted:['Looted','#666f75','L'],danger:['Danger','#c43d33','!'],other:['Other','#28788c','•']};
 const CARS={'Ada 4x4':'#ffd34d','Olga 24':'#ff9d5c','Gunter 2':'#ff7fb0','Sarka 120':'#d59bff','M3S truck':'#8be36b','M1025 Humvee':'#ff5b4d','Motorbike':'#ffffff','Boat':'#5cc8ff'};
 const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
-let state,detected=null,markLayer,meMarker,saving=Promise.resolve(),lastSeenKey;
+let state,detected=null,markLayer,meMarker,saving=Promise.resolve(),lastSeenKey,watch={on:false,state:'off'};
 
 async function api(path,opt={}){
   const r=await fetch('/api/'+path,{...opt,headers:{'X-Token':TOKEN}});
@@ -104,8 +104,13 @@ function render(){
     b.onclick=()=>{map.setView(ll(m.x,m.z),Math.max(map.getZoom(),-1),{animate:false});edit(m)};$('marks').append(el('li',{},b));
   }
   $('count').textContent=c.markers.length||'';$('empty').hidden=!!c.markers.length;
-  if(c.me){meMarker=L.marker(ll(c.me.x,c.me.z),{icon:L.divIcon({className:'me',html:'<i></i>',iconSize:[18,18]}),zIndexOffset:1000,title:'You'}).addTo(map)}
-  note();
+  if(c.me){
+    const me=c.me,pin=L.marker(ll(me.x,me.z),{icon:L.divIcon({className:'me',html:'<i></i>',iconSize:[18,18]}),zIndexOffset:1000,draggable:true,title:me.name?'You, near '+me.name+' at '+clock(me.at)+'. Drag to correct.':'You. Drag to correct.'});
+    meMarker=L.layerGroup([pin]).addTo(map);
+    if(me.acc)meMarker.addLayer(L.circle(ll(me.x,me.z),{radius:me.acc,color:'#2f8cff',weight:1.5,fillOpacity:.12,interactive:false}));
+    pin.on('dragend',()=>{const p=pin.getLatLng();if(inside(p)){c.me={x:Math.round(p.lng),z:Math.round(p.lat),at:Date.now()};save()}render()});
+  }
+  note();watchNote();
 }
 function note(){
   let t='';
@@ -131,7 +136,7 @@ map.on('contextmenu',e=>{
   if(!inside(e.latlng))return;const x=Math.round(e.latlng.lng),z=Math.round(e.latlng.lat);
   const a=el('button',{textContent:'Add a marker'}),h=el('button',{textContent:"I'm here"});
   a.onclick=()=>edit({kind:'stash',name:'',note:'',x,z});
-  h.onclick=()=>{cur().me={x,z};map.closePopup();render();save()};
+  h.onclick=()=>{cur().me={x,z,at:Date.now()};map.closePopup();render();save()};
   popup(e.latlng,el('div',{className:'pop'},el('b',{textContent:'Grid '+grid(x,z)}),el('div',{},a,h)));
 });
 function use(key){if(key===state.current)return;map.closePopup();state.current=key;render();save()}
@@ -150,6 +155,29 @@ async function checkServer(){
   }
   note();
 }
+
+/* position from signs */
+const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+function watchNote(){
+  const me=cur().me,says={starting:'Starting...',watching:'Watching DayZ for signs.',closed:'Waiting for DayZ to open.',background:'DayZ is behind another window. Reading starts again when you go back to it.',
+    black:"Windows gives me an empty picture of DayZ. In DayZ's video settings, try a borderless or windowed display mode.",off:'Off. When on, this looks at your DayZ window every few seconds. Pictures are not saved or sent.'};
+  $('watch').checked=watch.on;
+  $('watchNote').textContent=(says[watch.state]??watch.state)+(me?.name?' Last sign: '+me.name+', '+clock(me.at)+', grid '+grid(me.x,me.z)+'.':'');
+  $('goMe').hidden=!me;
+}
+function takeFix(f){
+  if(!f||f.at<=(state.lastFix||0))return;
+  const me=cur().me;state.lastFix=f.at;
+  // a spot you set by hand is more exact than the sign it lies near, for as long as it is fresh
+  const byHand=me&&!me.acc&&f.at-(me.at||0)<10*60e3&&Math.hypot(me.x-f.x,me.z-f.z)<=f.acc;
+  if(!byHand){const p=ll(f.x,f.z),moved=!me||me.x!==f.x||me.z!==f.z;cur().me={x:f.x,z:f.z,acc:f.acc,name:f.name,at:f.at};render();
+    if(moved&&!map.getBounds().pad(-.1).contains(p))map.panTo(p,{animate:false})}
+  save();
+}
+async function checkWatch(){try{watch=await api('watch')}catch{return}takeFix(watch.fix);watchNote()}
+$('watch').onchange=async e=>{state.watch=e.target.checked;save();
+  try{await api('watch',{method:'PUT',body:JSON.stringify(state.watch)})}catch(x){toast('Could not switch that. '+x.message)}checkWatch()};
+$('goMe').onclick=()=>{const m=cur().me;if(m)map.setView(ll(m.x,m.z),Math.max(map.getZoom(),-2),{animate:false})};
 
 async function checkUpdate(){
   let u;try{u=await api('update')}catch{return}
@@ -197,5 +225,5 @@ async function checkUpdate(){
   $('placeList').append(...places.map(p=>el('option',{value:p[0]})));
   $('find').oninput=e=>{const q=e.target.value.toLowerCase(),p=places.find(p=>p[0].toLowerCase()===q);if(p)map.setView(ll(p[2],p[3]),-1,{animate:false})};
   $('find').onkeydown=e=>{if(e.key==='Enter'){const q=e.target.value.trim().toLowerCase(),p=q&&places.find(p=>p[0].toLowerCase().includes(q));p?map.setView(ll(p[2],p[3]),-1,{animate:false}):q&&toast('No place matches "'+e.target.value+'".')}};
-  render();await checkServer();setInterval(checkServer,5000);checkUpdate();document.body.dataset.ready=1;
+  render();await checkServer();setInterval(checkServer,5000);if(state.watch)await api('watch',{method:'PUT',body:'true'}).catch(()=>{});await checkWatch();setInterval(checkWatch,2000);checkUpdate();document.body.dataset.ready=1;
 })();
