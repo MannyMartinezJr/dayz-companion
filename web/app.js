@@ -36,8 +36,8 @@ const cur=()=>state.servers[state.current];
 const map=L.map('map',{crs:L.CRS.Simple,minZoom:-5,maxZoom:1,zoomSnap:.5,zoomDelta:.5,wheelPxPerZoomLevel:120,preferCanvas:true,attributionControl:false,maxBounds:[[-3000,-3000],[SIZE+3000,SIZE+3000]]});
 const bounds=[[0,0],[SIZE,SIZE]],ll=(x,z)=>L.latLng(z,x);
 const bases={satellite:L.imageOverlay('data/map.jpg',bounds),plain:L.imageOverlay('data/simple.jpg',bounds)};map.fitBounds(bounds);
-function setBase(){const b=state.base==='plain'?'plain':'satellite';for(const k in bases)k===b?bases[k].addTo(map).bringToBack():bases[k].remove();document.body.classList.toggle('plain',b==='plain');dots.forEach(d=>d.setStyle({fillColor:b==='plain'?'#6d5a48':'#f3e6c8'}))}
-let dots=[];
+function setBase(){const b=state.base==='plain'?'plain':'satellite';for(const k in bases)k===b?bases[k].addTo(map).bringToBack():bases[k].remove();document.body.classList.toggle('plain',b==='plain');for(const g in SPOTS)for(const d of SPOTS[g].dots)d.setStyle({fillColor:SPOTS[g][b]})}
+const SPOTS={blds:{name:'Buildings',satellite:'#f3e6c8',plain:'#6d5a48',dots:[]},mil:{name:'Military',satellite:'#ff7a6b',plain:'#b3261a',dots:[],zoom:-3},wreck:{name:'Wrecks',satellite:'#a9c3d6',plain:'#3f6480',dots:[]}};
 const grid=(x,z)=>[x,SIZE-z].map(v=>String(Math.floor(v/100)).padStart(3,'0')).join(' ');
 const inside=p=>p.lat>=0&&p.lng>=0&&p.lat<SIZE&&p.lng<SIZE;
 map.on('mousemove',e=>$('coords').textContent=inside(e.latlng)?'Grid '+grid(e.latlng.lng,e.latlng.lat):'');
@@ -57,7 +57,8 @@ function drawLayerList(){
     const r=el('input',{type:'radio',name:'base',checked:(state.base||'satellite')===k});r.onchange=()=>{state.base=k;setBase();save()};box.append(el('label',{className:'row'},r,n))}
   for(const d of defs){
     if(d.id==='roads')box.append(el('p',{className:'note',textContent:'Roads and trails'}));
-    if(d.id==='cities')box.append(el('p',{className:'note',textContent:'Places and loot'}));
+    if(d.id==='cities')box.append(el('p',{className:'note',textContent:'Places'}));
+    if(d.id==='blds')box.append(el('p',{className:'note',textContent:'Loot spots'}));
     if(d.id==='car:Ada 4x4')box.append(el('p',{className:'note',textContent:'Possible vehicle spawns'}));
     const c=el('input',{type:'checkbox',checked:isOn(d)});c.onchange=()=>{state.layers[d.id]=c.checked;syncLayers();save()};
     const r=el('label',{className:'row'},c);
@@ -68,6 +69,24 @@ function drawLayerList(){
       box.append(el('div',{className:'row sub'},Object.assign(el('span',{className:'dot'}),{style:'background:'+k}),n));
   }
 }
+
+/* names on hover: finds the nearest shown dot, since 11,679 separate hover targets would be slow */
+function hoverSpots({types,spots}){
+  const cell=100,grid_=new Map(),key=(x,z)=>x*1000+z,tip=L.tooltip({direction:'top',offset:[0,-6]});
+  for(const s of spots){const k=key(Math.floor(s[0]/cell),Math.floor(s[1]/cell));grid_.has(k)?grid_.get(k).push(s):grid_.set(k,[s])}
+  let shown=null;const hide=()=>{if(shown){tip.remove();shown=null}};
+  map.on('mousemove',e=>{
+    const on=defs.filter(d=>SPOTS[d.id]&&map.hasLayer(d.layer)).map(d=>d.id),x=e.latlng.lng,z=e.latlng.lat;
+    let best=null,far=Math.max(9,8/map.getZoomScale(map.getZoom(),0))**2;
+    if(on.length&&!overCar){const cx=Math.floor(x/cell),cz=Math.floor(z/cell);
+      for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const s of grid_.get(key(cx+i,cz+j))||[]){
+        const d=(s[0]-x)**2+(s[1]-z)**2;if(d<far&&on.includes(types[s[2]][2])){far=d;best=s}}}
+    if(!best)return hide();if(best===shown)return;
+    const[n,loot]=types[best[2]];shown=best;tip.setLatLng(ll(best[0],best[1])).setContent(el('span',{textContent:n+(loot?', '+loot+' loot':'')+', grid '+grid(best[0],best[1])})).addTo(map);
+  });
+  map.on('mouseout zoomstart',hide);hideSpot=hide;
+}
+let overCar=false,hideSpot=()=>{};
 
 /* servers and markers */
 function render(){
@@ -142,7 +161,7 @@ async function checkUpdate(){
 /* start */
 (async()=>{
   const get=f=>fetch('data/'+f).then(r=>r.json());
-  const[places,cars,blds,lines]=await Promise.all(['places','vehicles','buildings','lines'].map(f=>get(f+'.json')));
+  const[places,cars,spots,lines]=await Promise.all(['places','vehicles','spots','lines'].map(f=>get(f+'.json')));
   try{state=await api('state')}catch(e){document.querySelector('aside').inert=true;toast('Your saved markers could not be read, so nothing will be changed. '+e.message);clearTimeout(toastTimer);return}
   normalise();
   if(!Object.keys(state.servers).length){
@@ -151,7 +170,8 @@ async function checkUpdate(){
   }
   const group=ks=>L.layerGroup(places.filter(p=>ks.includes(p[1])).map(([n,k,x,z])=>L.marker(ll(x,z),{interactive:false,keyboard:false,icon:L.divIcon({className:'place '+k,iconSize:[0,0],html:el('span',{textContent:n})})})));
   // one multi-line per layer keeps panning quick; the dark line underneath is the road's outline
-  const under=L.canvas({padding:.3,pane:'overlayPane'}),strokes=[];
+  for(const[n,z]of[['lines',410],['spots',420],['cars',430]]){const p=map.createPane(n);p.style.zIndex=z;if(n!=='cars')p.style.pointerEvents='none'}
+  const under=L.canvas({padding:.3,pane:'lines'}),strokes=[];
   const line=(key,...styles)=>L.layerGroup(styles.map(([color,w,dash])=>{
     const p=L.polyline(lines[key].map(l=>l.map(q=>ll(...q))),{color,weight:w,opacity:1,dashArray:dash,lineCap:dash?'butt':'round',interactive:false,renderer:under,smoothFactor:1});strokes.push([p,w]);return p}));
   const widen=()=>{const k=Math.min(1.6,Math.max(.42,1+(map.getZoom()+2.5)*.2));for(const[p,w]of strokes)p.setStyle({weight:w*k})};
@@ -163,12 +183,14 @@ async function checkUpdate(){
   addLayer('cities','Cities',group(['city']),true);
   addLayer('villages','Villages and bases',group(['village','military']),true,{minZoom:-3.5});
   addLayer('local','Hills, water, landmarks',group(['local','hill','water']),true,{minZoom:-2.5});
-  const canvas=L.canvas({padding:.3});
-  addLayer('blds','Buildings',L.layerGroup(dots=blds.map(([x,z])=>L.circle(ll(x,z),{radius:6,stroke:false,fillColor:'#f3e6c8',fillOpacity:.75,interactive:false,renderer:canvas}))),true,{minZoom:-2});
+  const canvas=L.canvas({padding:.3,pane:'spots'});
+  for(const[x,z,t]of spots.spots){const g=SPOTS[spots.types[t][2]];g.dots.push(L.circle(ll(x,z),{radius:g===SPOTS.mil?8:6,stroke:false,fillOpacity:.85,interactive:false,renderer:canvas}))}
+  for(const[id,g]of Object.entries(SPOTS))addLayer(id,g.name,L.layerGroup(g.dots),true,{minZoom:g.zoom??-2,color:g.satellite,num:g.dots.length});
+  hoverSpots(spots);
   addLayer('tiers','Loot tiers',L.imageOverlay('data/tiers.png',bounds,{opacity:.28}),false);
-  const top=L.canvas({padding:.3});
+  const top=L.canvas({padding:.3,pane:'cars'});
   for(const[n,pts]of Object.entries(cars).sort((a,b)=>Object.keys(CARS).indexOf(a[0])-Object.keys(CARS).indexOf(b[0])))
-    addLayer('car:'+n,n,L.layerGroup(pts.map(([x,z])=>L.circleMarker(ll(x,z),{radius:5,color:'#000',weight:1.5,fillColor:CARS[n],fillOpacity:1,renderer:top}).bindTooltip(n+', grid '+grid(x,z)))),n!=='Boat',{color:CARS[n],num:pts.length});
+    addLayer('car:'+n,n,L.layerGroup(pts.map(([x,z])=>L.circleMarker(ll(x,z),{radius:5,color:'#000',weight:1.5,fillColor:CARS[n],fillOpacity:1,renderer:top}).bindTooltip(n+' spawn, grid '+grid(x,z)).on('mouseover',()=>{overCar=true;hideSpot()}).on('mouseout',()=>overCar=false))),n!=='Boat',{color:CARS[n],num:pts.length});
   setBase();drawLayerList();syncLayers();map.on('zoomend',syncLayers);
   $('placeList').append(...places.map(p=>el('option',{value:p[0]})));
   $('find').oninput=e=>{const q=e.target.value.toLowerCase(),p=places.find(p=>p[0].toLowerCase()===q);if(p)map.setView(ll(p[2],p[3]),-1,{animate:false})};

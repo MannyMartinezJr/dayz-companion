@@ -24,7 +24,6 @@ for e in ET.parse(M+'cfgeventspawns.xml').getroot():
         if p: veh[label[k]]=p
 json.dump(veh,open(out+'/vehicles.json','w'),separators=(',',':'))
 g=[[round(float(x)),round(float(z))] for x,z in re.findall(r'pos="(\S+) \S+ (\S+)"',open(M+'mapgrouppos.xml').read())]
-json.dump(g,open(out+'/buildings.json','w'),separators=(',',':'))
 pl=[]
 for l in open(here+'/names.txt'):
     kind,rest=l.strip().split('|')
