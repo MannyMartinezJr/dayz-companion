@@ -1,6 +1,6 @@
 {
- "build": 6,
- "file": "DayZCompanion-6.exe",
- "sha256": "da59249f4b235339e913d1627c8824eb4268971981f7298a9f1e6f032d991037",
- "notes": "New: tick Read signs while I play, and your dot moves when you pass a town sign or trail post."
+ "build": 7,
+ "file": "DayZCompanion-7.exe",
+ "sha256": "19c9aab00860a1e233c411bcf2b62c095dc566e8b79c5f9a5a6cb0debe9f7929",
+ "notes": "New: drag your dot to a sign's real spot and the app remembers it for next time."
 }
