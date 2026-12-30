@@ -1,6 +1,6 @@
 {
- "build": 10,
- "file": "DayZCompanion-10.exe",
- "sha256": "12410d9c9134b16ae3a04b40ce888e078f0df6fc338f7b918be5566e5de79e4d",
- "notes": "Medical buildings now have their own color and checkbox."
+ "build": 11,
+ "file": "DayZCompanion-11.exe",
+ "sha256": "9749f9910f87889dafde985a6584048060164217809129c84d5f4364d3680bbd",
+ "notes": "Hunting stands and stores now have their own icons and checkboxes."
 }
