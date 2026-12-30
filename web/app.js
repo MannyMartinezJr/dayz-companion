@@ -37,8 +37,8 @@ const cur=()=>state.servers[state.current];
 const map=L.map('map',{crs:L.CRS.Simple,minZoom:-5,maxZoom:1,zoomSnap:.5,zoomDelta:.5,wheelPxPerZoomLevel:120,preferCanvas:true,attributionControl:false,maxBounds:[[-3000,-3000],[SIZE+3000,SIZE+3000]]});
 const bounds=[[0,0],[SIZE,SIZE]],ll=(x,z)=>L.latLng(z,x);
 const bases={satellite:L.imageOverlay('data/map.jpg',bounds),plain:L.imageOverlay('data/simple.jpg',bounds)};map.fitBounds(bounds);
-function setBase(){const b=state.base==='plain'?'plain':'satellite';for(const k in bases)k===b?bases[k].addTo(map).bringToBack():bases[k].remove();document.body.classList.toggle('plain',b==='plain');for(const g in SPOTS)for(const d of SPOTS[g].dots)d.setStyle({fillColor:SPOTS[g][b]})}
-const SPOTS={blds:{name:'Buildings',satellite:'#f3e6c8',plain:'#6d5a48',dots:[]},mil:{name:'Military',satellite:'#ff7a6b',plain:'#b3261a',dots:[],zoom:-3},wreck:{name:'Wrecks',satellite:'#a9c3d6',plain:'#3f6480',dots:[]}};
+function setBase(){const b=state.base==='plain'?'plain':'satellite';for(const k in bases)k===b?bases[k].addTo(map).bringToBack():bases[k].remove();document.body.classList.toggle('plain',b==='plain');for(const g in SPOTS)for(const d of SPOTS[g].dots)d.setStyle?.({fillColor:SPOTS[g][b]})}
+const SPOTS={blds:{name:'Buildings',satellite:'#f3e6c8',plain:'#6d5a48',dots:[]},med:{name:'Medical',satellite:'#d400c8',plain:'#d400c8',dots:[],zoom:-4},mil:{name:'Military',satellite:'#ff7a6b',plain:'#b3261a',dots:[],zoom:-3,r:8},wreck:{name:'Wrecks',satellite:'#a9c3d6',plain:'#3f6480',dots:[]}};
 const grid=(x,z)=>[x,SIZE-z].map(v=>String(Math.floor(v/100)).padStart(3,'0')).join(' ');
 const inside=p=>p.lat>=0&&p.lng>=0&&p.lat<SIZE&&p.lng<SIZE;
 map.on('mousemove',e=>$('coords').textContent=inside(e.latlng)?'Grid '+grid(e.latlng.lng,e.latlng.lat):'');
@@ -64,7 +64,7 @@ function drawLayerList(){
     const c=el('input',{type:'checkbox',checked:isOn(d)});c.onchange=()=>{state.layers[d.id]=c.checked;syncLayers();save()};
     const r=el('label',{className:'row'},c);
     if(d.line)r.append(el('span',{className:'line '+d.line}));
-    if(d.color)r.append(Object.assign(el('span',{className:'dot'}),{style:'background:'+d.color}));
+    if(d.id==='med')r.append(el('span',{className:'medic',textContent:'+'}));else if(d.color)r.append(Object.assign(el('span',{className:'dot'}),{style:'background:'+d.color}));
     r.append(d.name);if(d.num)r.append(el('span',{className:'num',textContent:d.num}));box.append(r);
     if(d.id==='tiers')for(const[n,k]of[['Tier 1, coast','#50aaff'],['Tier 2','#5ad26e'],['Tier 3','#ffbe3c'],['Tier 4, best military','#ff5046']])
       box.append(el('div',{className:'row sub'},Object.assign(el('span',{className:'dot'}),{style:'background:'+k}),n));
@@ -252,7 +252,7 @@ async function checkUpdate(){
   addLayer('castles','Castles',L.layerGroup(places.filter(p=>p[1]==='castle').map(([n,,x,z])=>L.marker(ll(x,z),{interactive:false,keyboard:false,icon:L.divIcon({className:'place castle',iconSize:[0,0],html:el('div',{innerHTML:tower},el('span',{textContent:n}))})}))),true);
   addLayer('local','Hills, water, landmarks',group(['local','hill','water']),true,{minZoom:-2.5});
   const canvas=L.canvas({padding:.3,pane:'spots'});
-  for(const[x,z,t]of spots.spots){const g=SPOTS[spots.types[t][2]];g.dots.push(L.circle(ll(x,z),{radius:g===SPOTS.mil?8:6,stroke:false,fillOpacity:.85,interactive:false,renderer:canvas}))}
+  for(const[x,z,t]of spots.spots){const g=SPOTS[spots.types[t][2]];g.dots.push(g===SPOTS.med?L.marker(ll(x,z),{interactive:false,keyboard:false,icon:L.divIcon({className:'medic',iconSize:[15,15],html:'+'})}):L.circle(ll(x,z),{radius:g.r??6,stroke:false,fillOpacity:.85,interactive:false,renderer:canvas}))}
   for(const[id,g]of Object.entries(SPOTS))addLayer(id,g.name,L.layerGroup(g.dots),true,{minZoom:g.zoom??-2,color:g.satellite,num:g.dots.length});
   hoverSpots(spots);
   addLayer('tiers','Loot tiers',L.imageOverlay('data/tiers.png',bounds,{opacity:.28}),false);

@@ -107,7 +107,7 @@ for n,x,z in re.findall(r'<group name="([^"]+)" pos="(\S+) \S+ (\S+)"',open(M+'m
         name=next((v for k,v in NAMES if re.match('Land_'+k,n) or re.match(r'Land_(City|Village)_'+k,n)),None)
         if not name:sys.exit('no name for '+n)
         u=use.get(n,set());wreck=bool(re.match('Land_[Ww]reck',n)) and 'C130J' not in n
-        g='wreck' if wreck else 'mil' if u&{'Military','Prison'} and 'Ship' not in n else 'blds'
+        g='wreck' if wreck else 'mil' if u&{'Military','Prison'} and 'Ship' not in n else 'med' if 'Medic' in u else 'blds'
         t=[name,', '.join(LOOT[k] for k in sorted(u) if k in LOOT),g]
         if t not in types:types.append(t)
         ix[n]=types.index(t)

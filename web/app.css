@@ -31,3 +31,4 @@ button{padding:6px 10px;background:#30363a;color:inherit;border:1px solid #4a525
 .line.track{background:#d9b27c}.line.power{background:repeating-linear-gradient(90deg,#6fe3ff 0 7px,#10181c 7px 10px)}
 .line.red,.line.green,.line.blue,.line.yellow{border-color:#fff}.line.red{background:#e8291c}.line.green{background:#17963a}.line.blue{background:#2456e6}.line.yellow{background:#f0c000}
 .btn{display:block;width:max-content;margin-top:8px;padding:6px 10px;background:#30363a;border:1px solid #4a5257;border-radius:5px;cursor:pointer}.btn:hover{background:#3b4348}.btn input{position:absolute;opacity:0;width:1px!important;height:1px;padding:0!important}.btn:focus-within{outline:2px solid #f0b84a}
+.medic{width:15px;height:15px;flex:none;border-radius:3px;background:#d400c8;border:1.5px solid #fff;color:#fff;font:bold 15px/11px Arial,sans-serif;text-align:center;box-shadow:0 0 2px #000}#layers .medic{margin:0 -2px}
