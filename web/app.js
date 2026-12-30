@@ -3,6 +3,7 @@ const TOKEN=location.hash.slice(1), SIZE=15360, $=id=>document.getElementById(id
 const KINDS={stash:['Stash','#b7791f','S'],car:['Car','#2b7a4b','C'],base:['Base','#5a55c9','B'],looted:['Looted','#666f75','L'],danger:['Danger','#c43d33','!'],other:['Other','#28788c','•']};
 const CARS={'Ada 4x4':'#ffd34d','Olga 24':'#ff9d5c','Gunter 2':'#ff7fb0','Sarka 120':'#d59bff','M3S truck':'#8be36b','M1025 Humvee':'#ff5b4d','Motorbike':'#ffffff','Boat':'#5cc8ff'};
 const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
+const TRAILS={red:'#e8291c',green:'#17963a',blue:'#2456e6',yellow:'#f0c000'};
 let state,detected=null,markLayer,meMarker,saving=Promise.resolve(),lastSeenKey,watch={on:false,state:'off'};
 
 async function api(path,opt={}){
@@ -206,6 +207,9 @@ $('watch').onchange=async e=>{state.watch=e.target.checked;save();
 $('zoomMe').onchange=e=>{state.zoomMe=e.target.checked;save()};
 $('goMe').onclick=()=>{const m=cur().me;if(m)map.setView(ll(m.x,m.z),Math.max(map.getZoom(),-2),{animate:false})};
 
+$('extraFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{await saving;await api('extra',{method:'PUT',body:await f.text()});location.reload()}catch(x){toast('Could not load that file: '+x.message+'.')}};
+
 async function checkUpdate(){
   let u;try{u=await api('update')}catch{return}
   if(u.state==='checking')return setTimeout(checkUpdate,2000);
@@ -219,6 +223,9 @@ async function checkUpdate(){
   const[places,cars,spots,lines]=await Promise.all(['places','vehicles','spots','lines'].map(f=>get(f+'.json')));
   try{state=await api('state')}catch(e){document.querySelector('aside').inert=true;toast('Your saved markers could not be read, so nothing will be changed. '+e.message);clearTimeout(toastTimer);return}
   normalise();
+  // lines the user loaded from their own file; trail pieces join the matching trail
+  const extra=await api('extra').catch(()=>null);
+  if(extra){for(const k of Object.keys(TRAILS))lines['trail_'+k].push(...(extra['trail_'+k]||[]));lines.hidden=[...(extra.roads||[]),...(extra.tracks||[])];lines.power=extra.power||[]}
   if(!Object.keys(state.servers).length){
     detected=await api('server').catch(()=>null);
     const k=detected?.key||'manual-1';state.servers[k]={name:detected?.name||'My server',markers:[]};state.current=k;
@@ -231,9 +238,13 @@ async function checkUpdate(){
     const p=L.polyline(lines[key].map(l=>l.map(q=>ll(...q))),{color,weight:w,opacity:1,dashArray:dash,lineCap:dash?'butt':'round',interactive:false,renderer:under,smoothFactor:1});strokes.push([p,w]);return p}));
   const widen=()=>{const k=Math.min(1.6,Math.max(.42,1+(map.getZoom()+2.5)*.2));for(const[p,w]of strokes)p.setStyle({weight:w*k})};
   addLayer('roads','Roads',line('roads',['#33261a',5.5],['#ffe9a8',3]),true,{line:'road'});
-  addLayer('faint','Possible roads and tracks',line('faint',['#33261a',4],['#ffe9a8',2,'7 6']),true,{line:'faint'});
+  addLayer('tracks','Dirt roads and tracks',line('tracks',['#33261a',4],['#d9b27c',2.2]),true,{line:'track'});
+  if(extra)addLayer('hidden','Roads hidden from above',line('hidden',['#33261a',4],['#ffe9a8',2,'7 6']),true,{line:'faint'});
   addLayer('paths','Footpaths',line('paths',['#4a1d0c',3.5],['#ff9a5a',2,'3 4']),true,{line:'path'});
   addLayer('rail','Railway',line('rail',['#17191b',4.5],['#f2f2f2',2.2,'8 8']),true,{line:'rail'});
+  for(const[k,c]of Object.entries(TRAILS))addLayer('trail_'+k,k[0].toUpperCase()+k.slice(1)+' trail',line('trail_'+k,['#ffffff',5.5],[c,3.2]),true,{line:k});
+  if(extra)addLayer('power','Power lines',line('power',['#10181c',3.6],['#6fe3ff',1.8,'12 5']),true,{line:'power'});
+  $('extra').firstChild.data=extra?'Replace the extra lines file':'Load extra lines file';
   map.on('zoomend',widen);widen();
   addLayer('cities','Cities',group(['city']),true);
   addLayer('villages','Villages and bases',group(['village','military']),true,{minZoom:-3.5});

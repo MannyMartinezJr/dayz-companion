@@ -1,4 +1,4 @@
-"""Last step of the road trace: turns the traced pieces and Bohemia's path and rail positions into lines.json, and draws the simple background."""
+"""Draws the simple background from the traced pieces. web/data/lines.json now comes from build_rail_paths.py (footpaths, railway) and a later retrace of the roads, see README."""
 import sys,json,pickle,re,glob,numpy as np
 from PIL import Image
 from scipy import ndimage as nd
@@ -57,7 +57,6 @@ def chain(pat,mx):
             if np.hypot(*np.diff(pts,axis=0).T).sum()>=30:L.append(approximate_polygon(pts,1.5).round().astype(int).tolist())
     return L
 paths=chain(r'Path\w+',36);rail=chain(r'Rail\d',46)
-json.dump(dict(roads=roads,faint=faint,paths=paths,rail=rail),open(out+'/lines.json','w'),separators=(',',':'))
 print({k:(len(v),km(v)) for k,v in dict(roads=roads,faint=faint,paths=paths,rail=rail).items()})
 # simple background: sea, forest and open land in flat colours
 forest=nd.binary_closing(nd.binary_opening(L<13.5,iterations=1),iterations=1)

@@ -238,6 +238,18 @@ func handler(host, token string, st *Store, dirs []string, up *Updater, wt *Watc
 			http.Error(w, "Could not save: "+err.Error(), 500)
 		}
 	}))
+	mux.HandleFunc("GET /api/extra", api(func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(st.LoadExtra())
+	}))
+	mux.HandleFunc("PUT /api/extra", api(func(w http.ResponseWriter, r *http.Request) {
+		b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 5<<20))
+		if err == nil {
+			err = st.SaveExtra(b)
+		}
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+		}
+	}))
 	mux.HandleFunc("GET /api/watch", api(func(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(wt.Status())
 	}))

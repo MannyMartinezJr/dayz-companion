@@ -8,13 +8,17 @@ It never opens the game's process, memory or files. Besides the screen, it only 
 
 When it starts, the app checks the `release` branch of this repository for a newer version, checks the download against its published SHA-256, and swaps it in. The previous version is kept as `DayZCompanion.exe.old`.
 
+## Extra lines
+
+"Load extra lines file" under "Show on map" adds roads, trail pieces and power lines from a JSON file of your own (`{"kind":"extra lines","lines":{"power":[[[x,z],[x,z]]]}}`). It is kept beside your markers, so updates leave it alone.
+
 ## Build
 
 `GOOS=windows GOARCH=amd64 go build -ldflags "-H windowsgui -s -w" .` and keep `WebView2Loader.dll` beside the program.
 
 ## Credits and license
 
-Map, loot tier and vehicle data © Bohemia Interactive a.s., adapted from [DayZ-Central-Economy](https://github.com/BohemiaInteractive/DayZ-Central-Economy) (brightened, resized and converted; roads and the plain background are traced from the map image). Everything in `web/data` is shared under the [Arma and DayZ Public License Share Alike (ADPL-SA)](https://www.bohemia.net/community/licenses/arma-and-dayz-public-license-share-alike-adpl-sa): attribution, noncommercial, Arma and DayZ only, share alike.
+Map, loot tier and vehicle data © Bohemia Interactive a.s., adapted from [DayZ-Central-Economy](https://github.com/BohemiaInteractive/DayZ-Central-Economy) (brightened, resized and converted; roads, tracks and the plain background are traced from the map image, footpaths and railway are joined up from the published object positions, and the lines were checked by comparing with [iZurvive](https://www.izurvive.com); which trail has which color follows that comparison, and its map is not included). Everything in `web/data` is shared under the [Arma and DayZ Public License Share Alike (ADPL-SA)](https://www.bohemia.net/community/licenses/arma-and-dayz-public-license-share-alike-adpl-sa): attribution, noncommercial, Arma and DayZ only, share alike.
 
 Place name positions from [Survival Servers' DayZ map](https://www.survivalservers.com/tools/dayz-map/). Sign reading uses [Tesseract](https://github.com/tesseract-ocr/tesseract) and its Russian data through [gogosseract](https://github.com/danlock/gogosseract), all Apache 2.0. [Leaflet](https://leafletjs.com) is BSD 2-Clause.
 
