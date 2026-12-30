@@ -1,6 +1,6 @@
 {
- "build": 11,
- "file": "DayZCompanion-11.exe",
- "sha256": "9749f9910f87889dafde985a6584048060164217809129c84d5f4364d3680bbd",
- "notes": "Hunting stands and stores now have their own icons and checkboxes."
+ "build": 12,
+ "file": "DayZCompanion-12.exe",
+ "sha256": "07110a12de0c9817e2421830a1dc45cd51b0f3b6d43186225b8fa1949faa888b",
+ "notes": "Drinking water, food stands and news stands now have their own icons and checkboxes."
 }
