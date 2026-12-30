@@ -108,7 +108,7 @@ for n,x,z in re.findall(r'<group name="([^"]+)" pos="(\S+) \S+ (\S+)"',open(M+'m
         if not name:sys.exit('no name for '+n)
         u=use.get(n,set());wreck=bool(re.match('Land_[Ww]reck',n)) and 'C130J' not in n
         g='wreck' if wreck else 'mil' if u&{'Military','Prison'} and 'Ship' not in n else 'med' if 'Medic' in u else 'blds'
-        if g=='blds':g={'Deer stand':'stand','Store':'store','Village store':'store','Water pump':'water','Grocery stand':'food','Fast food stand':'food','News stand':'news'}.get(name,g)
+        if g=='blds':g={'Deer stand':'stand','Store':'store','Village store':'store','Police station':'police','Water pump':'water','Grocery stand':'food','Fast food stand':'food','News stand':'news'}.get(name,g)
         t=[name,', '.join(LOOT[k] for k in sorted(u) if k in LOOT),g]
         if t not in types:types.append(t)
         ix[n]=types.index(t)
