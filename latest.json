@@ -1,6 +1,6 @@
 {
- "build": 13,
- "file": "DayZCompanion-13.exe",
- "sha256": "2e9c368e8112cc02a2c0033731ab580f20d3fa4e0c95af86e91b06aeae8003e7",
- "notes": "Police stations now have their own icon and checkbox."
+ "build": 14,
+ "file": "DayZCompanion-14.exe",
+ "sha256": "00aaacf991be91be3bf3c3b864ac8588cab78d4774b77ad90c5350809cc0ca14",
+ "notes": "Water pumps are no longer hidden behind other icons."
 }
