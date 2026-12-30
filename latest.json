@@ -1,6 +1,6 @@
 {
- "build": 9,
- "file": "DayZCompanion-9.exe",
- "sha256": "172f1c9de95a273546e5529c1c1f545447b7c50bdb3aae1bed95b6cd3cbf9b35",
- "notes": "All roads, tracks, footpaths and railway redrawn and checked. Red, green, blue and yellow trails added."
+ "build": 10,
+ "file": "DayZCompanion-10.exe",
+ "sha256": "12410d9c9134b16ae3a04b40ce888e078f0df6fc338f7b918be5566e5de79e4d",
+ "notes": "Medical buildings now have their own color and checkbox."
 }
