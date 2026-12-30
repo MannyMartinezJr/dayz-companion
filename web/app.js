@@ -82,7 +82,7 @@ function hoverSpots({types,spots}){
     let best=null,far=Math.max(9,8/map.getZoomScale(map.getZoom(),0))**2;
     if(on.length&&!overCar){const cx=Math.floor(x/cell),cz=Math.floor(z/cell);
       for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const s of grid_.get(key(cx+i,cz+j))||[]){
-        const d=(s[0]-x)**2+(s[1]-z)**2;if(d<far&&on.includes(types[s[2]][2])){far=d;best=s}}}
+        const g=types[s[2]][2],d=((s[0]-x)**2+(s[1]-z)**2)*(g==='water'?.2:1);if(d<far&&on.includes(g)){far=d;best=s}}}
     if(!best)return hide();if(best===shown)return;
     const[n,loot]=types[best[2]];shown=best;tip.setLatLng(ll(best[0],best[1])).setContent(el('span',{textContent:n+(loot?', '+loot+' loot':'')+', grid '+grid(best[0],best[1])})).addTo(map);
   });
@@ -99,7 +99,7 @@ function render(){
   for(const m of c.markers){
     const[label,color,ch]=KINDS[m.kind]||KINDS.other,name=m.name||label;
     const i=el('i');i.style.background=color;
-    const pin=L.marker(ll(m.x,m.z),{icon:L.divIcon({className:'pin',html:el('div',{},i,Object.assign(el('b',{textContent:ch}),{style:'left:0;top:0;width:24px;text-align:center'})),iconSize:[24,24],iconAnchor:[12,29]}),draggable:true,title:name}).addTo(markLayer);
+    const pin=L.marker(ll(m.x,m.z),{icon:L.divIcon({className:'pin',html:el('div',{},i,Object.assign(el('b',{textContent:ch}),{style:'left:0;top:0;width:24px;text-align:center'})),iconSize:[24,24],iconAnchor:[12,29]}),zIndexOffset:5000,draggable:true,title:name}).addTo(markLayer);
     pin.on('dragend',()=>{const p=pin.getLatLng();if(inside(p)){m.x=Math.round(p.lng);m.z=Math.round(p.lat);save()}render()});
     pin.on('click',()=>edit(m));
     const b=el('button',{},Object.assign(el('span',{className:'dot'}),{style:'background:'+color}),name);
@@ -107,7 +107,7 @@ function render(){
   }
   $('count').textContent=c.markers.length||'';$('empty').hidden=!!c.markers.length;
   if(c.me){
-    const me=c.me,pin=L.marker(ll(me.x,me.z),{icon:L.divIcon({className:'me',html:'<i></i>',iconSize:[18,18]}),zIndexOffset:1000,draggable:true,title:me.name?'You, near '+me.name+' at '+clock(me.at)+'. Drag to correct.':'You. Drag to correct.'});
+    const me=c.me,pin=L.marker(ll(me.x,me.z),{icon:L.divIcon({className:'me',html:'<i></i>',iconSize:[18,18]}),zIndexOffset:8000,draggable:true,title:me.name?'You, near '+me.name+' at '+clock(me.at)+'. Drag to correct.':'You. Drag to correct.'});
     meMarker=L.layerGroup([pin]).addTo(map);
     if(me.acc)meMarker.addLayer(L.circle(ll(me.cx??me.x,me.cz??me.z),{radius:me.acc,color:'#2f8cff',weight:1.5,fillOpacity:.12,interactive:false}));
     pin.on('dragend',()=>{const p=pin.getLatLng();if(inside(p))placeMe(Math.round(p.lng),Math.round(p.lat));else render()});
@@ -253,7 +253,7 @@ async function checkUpdate(){
   addLayer('castles','Castles',L.layerGroup(places.filter(p=>p[1]==='castle').map(([n,,x,z])=>L.marker(ll(x,z),{interactive:false,keyboard:false,icon:L.divIcon({className:'place castle',iconSize:[0,0],html:el('div',{innerHTML:tower},el('span',{textContent:n}))})}))),true);
   addLayer('local','Hills, water, landmarks',group(['local','hill','water']),true,{minZoom:-2.5});
   const canvas=L.canvas({padding:.3,pane:'spots'});
-  for(const[x,z,t]of spots.spots){const g=SPOTS[spots.types[t][2]];g.dots.push(g.icon?L.marker(ll(x,z),{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[18,18],html:badge(g)})}):L.circle(ll(x,z),{radius:g.r??6,stroke:false,fillOpacity:.85,interactive:false,renderer:canvas}))}
+  for(const[x,z,t]of spots.spots){const g=SPOTS[spots.types[t][2]];g.dots.push(g.icon?L.marker(ll(x,z),{interactive:false,keyboard:false,zIndexOffset:g===SPOTS.water?2000:0,icon:L.divIcon({className:'',iconSize:[18,18],html:badge(g)})}):L.circle(ll(x,z),{radius:g.r??6,stroke:false,fillOpacity:.85,interactive:false,renderer:canvas}))}
   for(const[id,g]of Object.entries(SPOTS))addLayer(id,g.name,L.layerGroup(g.dots),true,{minZoom:g.zoom??-2,color:g.satellite,num:g.dots.length});
   hoverSpots(spots);
   addLayer('tiers','Loot tiers',L.imageOverlay('data/tiers.png',bounds,{opacity:.28}),false);
