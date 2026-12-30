@@ -1,6 +1,6 @@
 {
- "build": 8,
- "file": "DayZCompanion-8.exe",
- "sha256": "df819cc7fabcb525979363d0a5f5bdeb25acddffb5e4c8457036abe13eabbc9b",
- "notes": "New: the map zooms to your dot when it moves. You can turn that off under Your position."
+ "build": 9,
+ "file": "DayZCompanion-9.exe",
+ "sha256": "172f1c9de95a273546e5529c1c1f545447b7c50bdb3aae1bed95b6cd3cbf9b35",
+ "notes": "All roads, tracks, footpaths and railway redrawn and checked. Red, green, blue and yellow trails added."
 }
