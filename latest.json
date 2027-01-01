@@ -1,6 +1,6 @@
 {
- "build": 15,
- "file": "DayZCompanion-15.exe",
- "sha256": "16fafcbce1755cc72eee6a6b7e410c12584c6953259e526493ca9702f46cdd65",
- "notes": "Road signs near Rogovo and in Polyana now place your dot, and signs are easier to read at night and against the sky."
+ "build": 16,
+ "file": "DayZCompanion-16.exe",
+ "sha256": "2c18ed23bfb4b4ebf660703ca676ee24d1f41a4e2a28e3dfae90dc0cccf85cda",
+ "notes": "Road signs near Rogovo and in Polyana now place your dot, and signs are easier to read at night and against the sky. Includes the new app icon."
 }
