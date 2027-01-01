@@ -1,6 +1,6 @@
 {
  "build": 15,
  "file": "DayZCompanion-15.exe",
- "sha256": "4ec93da2734e4bca003d4fb977c54683d58174007a3fa2804e0a90f8f11946cb",
- "notes": "The app has its own icon now."
+ "sha256": "16fafcbce1755cc72eee6a6b7e410c12584c6953259e526493ca9702f46cdd65",
+ "notes": "Road signs near Rogovo and in Polyana now place your dot, and signs are easier to read at night and against the sky."
 }
