@@ -16,6 +16,8 @@ When it starts, the app checks the `release` branch of this repository for a new
 
 `GOOS=windows GOARCH=amd64 go build -ldflags "-H windowsgui -s -w" .` and keep `WebView2Loader.dll` beside the program.
 
+The icon is drawn by `tools/build_icon.py`, which also says how to rebuild `rsrc_windows_amd64.syso` after changing it.
+
 ## Credits and license
 
 Map, loot tier and vehicle data © Bohemia Interactive a.s., adapted from [DayZ-Central-Economy](https://github.com/BohemiaInteractive/DayZ-Central-Economy) (brightened, resized and converted; roads, tracks and the plain background are traced from the map image, footpaths and railway are joined up from the published object positions, and the lines were checked by comparing with [iZurvive](https://www.izurvive.com); which trail has which color follows that comparison, and its map is not included). Everything in `web/data` is shared under the [Arma and DayZ Public License Share Alike (ADPL-SA)](https://www.bohemia.net/community/licenses/arma-and-dayz-public-license-share-alike-adpl-sa): attribution, noncommercial, Arma and DayZ only, share alike.
