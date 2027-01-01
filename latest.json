@@ -1,6 +1,6 @@
 {
- "build": 14,
- "file": "DayZCompanion-14.exe",
- "sha256": "00aaacf991be91be3bf3c3b864ac8588cab78d4774b77ad90c5350809cc0ca14",
- "notes": "Water pumps are no longer hidden behind other icons."
+ "build": 15,
+ "file": "DayZCompanion-15.exe",
+ "sha256": "4ec93da2734e4bca003d4fb977c54683d58174007a3fa2804e0a90f8f11946cb",
+ "notes": "The app has its own icon now."
 }
