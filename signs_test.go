@@ -18,9 +18,15 @@ func TestLocate(t *testing.T) {
 		want   string
 	}{
 		{"town sign", []string{"white"}, [][]string{{"(; ПОЛЯНА ="}}, "Polyana"},
+		{"two-word town sign", []string{"white"}, [][]string{{"СТАРЫЙ СОБОР"}}, "Stary Sobor"},
 		{"trail post", []string{"plate", "plate"}, [][]string{{"_^ ЗАБОЛОТЬЕ", "312 м"}, {"ТРИ КРЕСТА 1,6км", "СИНЫСТОК 6.2 км"}}, "Zabolote trail post"},
 		{"same name, unknown height", []string{"plate"}, [][]string{{"ЗАБОЛОТЬЕ", "200 м"}}, "Zabolote"},
 		{"known road sign, one name blurry", []string{"blue"}, [][]string{{"МИРОСЛЮ 17", "КИРОВОГРАА — 63"}}, "road sign to Miroslav"},
+		{"road sign at the Rogovo junction", []string{"blue"}, [][]string{{"_ РОГОВО 1%", "= НАДЕЖДИНОХ 5"}}, "road sign to Rogovo"},
+		{"same names, other distances", []string{"blue"}, [][]string{{"РОГОВО 2", "НАДЕЖДИНО 4"}}, ""},
+		{"road sign at night", []string{"blue"}, [][]string{{"эь> 2%", "ы ВОЛИНА 2\"", "В. я ОРловац"}}, "road sign to Dolina"},
+		{"road sign at the Stary Sobor side", []string{"blue"}, [][]string{{"_ СТАРЫЙ СОБОР 3", "* РОГОВО 1"}}, "road sign to Stary Sobor"},
+		{"stray letters before a town name", []string{"white"}, [][]string{{"СВУ ТУГЛОВО |"}}, "Guglovo"},
 		{"one name on a road sign", []string{"blue"}, [][]string{{"ПОЛЯНА 5"}}, ""},
 		{"directions", []string{"plate"}, [][]string{{"ТРИ КРЕСТА 1,6км"}}, ""},
 		{"directions with lost distances", []string{"plate"}, [][]string{{"ТРИ КРЕСТА", "СЖВСЧ ЬИАТА"}}, ""},

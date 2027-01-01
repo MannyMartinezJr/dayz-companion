@@ -254,6 +254,14 @@ func findPanels(p *picture) []panel {
 		b, g, r := int(p.pix[4*i]), int(p.pix[4*i+1]), int(p.pix[4*i+2])
 		return b > r+28 && b > g+8 && b > 85
 	}))
+	try("blue", maskOf(p, func(i, _, _, _ int) bool { // tells a sign from the sky behind it
+		b, g, r := int(p.pix[4*i]), int(p.pix[4*i+1]), int(p.pix[4*i+2])
+		return b > r+28 && b-g > g-r+8 && b > 70
+	}))
+	try("blue", maskOf(p, func(i, _, _, _ int) bool { // a sign at night
+		b, g, r := int(p.pix[4*i]), int(p.pix[4*i+1]), int(p.pix[4*i+2])
+		return b > r+25 && b > g+18 && b < 110
+	}))
 	l := make([]float32, w*h)
 	for i := range l {
 		l[i] = float32(int(p.pix[4*i])+int(p.pix[4*i+1])+int(p.pix[4*i+2])) / 3

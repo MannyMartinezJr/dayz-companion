@@ -16,6 +16,7 @@ type place struct {
 
 type knownSign struct {
 	Text     []string `json:"text"`
+	Km       []int    `json:"km"`
 	Altitude int      `json:"altitude"`
 	X        int      `json:"x"`
 	Z        int      `json:"z"`
@@ -53,7 +54,7 @@ func nameKey(s string) string {
 			b.WriteString(latin[r])
 		}
 	}
-	return b.String()
+	return strings.ReplaceAll(b.String(), "yy", "y") // "Старый" is "Stary" on the map
 }
 
 func loadAtlas() (*atlas, error) {
@@ -104,6 +105,7 @@ func alike(a, b string) float64 { return 2 * float64(common(a, b)) / float64(len
 
 var (
 	tailRe     = regexp.MustCompile(`\s[\d,.\]З ]*\d.*$`)
+	kmRe       = regexp.MustCompile(`\d+`)
 	altitudeRe = regexp.MustCompile(`(?:^|\s)(\d{2,3})\s*[мМ](?:\s|$)`)
 )
 
@@ -114,6 +116,23 @@ type reading struct {
 }
 
 func (a *atlas) match(line string) (reading, bool) {
+	r, ok := a.matchName(line)
+	if ok {
+		return r, ok
+	}
+	return a.matchName(unstray(line))
+}
+
+// unstray drops short words before a name, which rust and posts at a sign's end read as.
+func unstray(line string) string {
+	f := strings.Fields(line)
+	for len(f) > 1 && len(nameKey(f[0])) < 4 {
+		f = f[1:]
+	}
+	return strings.Join(f, " ")
+}
+
+func (a *atlas) matchName(line string) (reading, bool) {
 	name := tailRe.ReplaceAllString(line, "")
 	w := nameKey(name)
 	if len(w) < 4 {
@@ -171,11 +190,23 @@ func (a *atlas) locate(kinds []string, panels [][]string) *Fix {
 		// even when one of them is a little blurry.
 		for _, s := range a.signs {
 			n, top := 0, 0.0
-			for _, t := range s.Text {
-				b := 0.0
+			right, wrong := 0, 0 // distances: the same names can be on another junction's sign
+			for i, t := range s.Text {
+				b, km := 0.0, ""
 				for _, l := range lines {
-					if w := nameKey(tailRe.ReplaceAllString(l, "")); len(w) > 4 {
-						b = max(b, alike(w, nameKey(t)))
+					for _, o := range []string{l, unstray(l)} {
+						if w := nameKey(tailRe.ReplaceAllString(o, "")); len(w) > 4 {
+							if v := alike(w, nameKey(t)); v > b {
+								b, km = v, kmRe.FindString(l)
+							}
+						}
+					}
+				}
+				if b >= .7 && km != "" && i < len(s.Km) {
+					if km == itoa(s.Km[i]) {
+						right++
+					} else {
+						wrong++
 					}
 				}
 				if b >= .7 {
@@ -183,7 +214,7 @@ func (a *atlas) locate(kinds []string, panels [][]string) *Fix {
 				}
 				top = max(top, b)
 			}
-			if n >= 2 && top >= .84 {
+			if n >= 2 && top >= .84 && (right > 0 || wrong == 0) {
 				return &Fix{X: s.X, Z: s.Z, Acc: s.Accuracy, Name: "road sign to " + a.title(s.Text[0])}
 			}
 		}

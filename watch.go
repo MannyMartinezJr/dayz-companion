@@ -141,17 +141,15 @@ func (s *spotter) read(p *picture) (*Fix, error) {
 	p = brighten(p)
 	var jobs []job
 	for i, n := range findPanels(p) {
-		for _, g := range straighten(p, n) {
+		for v, g := range straighten(p, n) {
 			letters, specks := textLike(g)
 			switch {
-			case n.kind == "blue" && specks <= 12:
-				jobs = append(jobs, job{i, n.kind, g, 100 + letters})
-				goto next // the first cleaned version reads best
+			case n.kind == "blue" && (specks <= 12 || letters >= 6 && specks <= 15*letters):
+				jobs = append(jobs, job{i, n.kind, g, 100 - 50*v + letters}) // the first cleaned version usually reads best
 			case n.kind != "blue" && letters >= 3 && specks <= 8*letters && specks < 60:
 				jobs = append(jobs, job{i, n.kind, g, 4*letters - specks})
 			}
 		}
-	next:
 	}
 	slices.SortStableFunc(jobs, func(a, b job) int { return b.score - a.score })
 	var kinds []string
