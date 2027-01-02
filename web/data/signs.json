@@ -4,5 +4,7 @@
 {"text": ["РОГОВО", "НАДЕЖДИНО"], "km": [1, 5], "x": 5015, "z": 6812, "accuracy": 50, "source": "screenshot matched to the road junction"},
 {"text": ["СТАРЫЙ СОБОР", "РОГОВО"], "km": [3, 1], "x": 5015, "z": 6812, "accuracy": 50, "source": "screenshot matched to the road junction"},
 {"text": ["ДОЛИНА", "ОРЛОВЕЦ"], "km": [2, 2], "x": 10745, "z": 8135, "accuracy": 50, "source": "screenshot matched to the road junction"},
-{"text": ["ОРЛОВЕЦ", "ДУБРОВКА"], "km": [2, 3], "x": 10745, "z": 8135, "accuracy": 50, "source": "screenshot matched to the road junction"}
+{"text": ["ОРЛОВЕЦ", "ДУБРОВКА"], "km": [2, 3], "x": 10745, "z": 8135, "accuracy": 50, "source": "screenshot matched to the road junction"},
+{"kind": "trail post", "text": ["ВОЛЧИЙ ПИК"], "altitude": 165, "x": 291, "z": 2740, "accuracy": 50, "source": "screenshot matched to the trail shelter"},
+{"text": ["КОМАРОВО", "КАМЕНКА"], "km": [4, 3], "x": 1692, "z": 3855, "accuracy": 50, "source": "screenshot matched to the road junction by the church"}
 ]

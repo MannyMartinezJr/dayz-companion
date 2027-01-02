@@ -258,9 +258,9 @@ func findPanels(p *picture) []panel {
 		b, g, r := int(p.pix[4*i]), int(p.pix[4*i+1]), int(p.pix[4*i+2])
 		return b > r+28 && b-g > g-r+8 && b > 70
 	}))
-	try("blue", maskOf(p, func(i, _, _, _ int) bool { // a sign at night
+	try("blue", maskOf(p, func(i, _, _, _ int) bool { // a sign at night or in dull light
 		b, g, r := int(p.pix[4*i]), int(p.pix[4*i+1]), int(p.pix[4*i+2])
-		return b > r+25 && b > g+18 && b < 110
+		return b > r+18 && b > g+12 && b < 110
 	}))
 	l := make([]float32, w*h)
 	for i := range l {
