@@ -255,7 +255,7 @@ async function checkUpdate(){
   Object.assign(lines,water);
   const extra=await api('extra').catch(()=>null);
   if(extra){for(const k of Object.keys(TRAILS))lines['trail_'+k].push(...(extra['trail_'+k]||[]));lines.hidden=[...(extra.roads||[]),...(extra.tracks||[])];lines.power=extra.power||[];
-    lines.streams.push(...(extra.streams||[]));if(extra.ponds?.length)lines.ponds=extra.ponds} // the file's pond outlines are closer, so they replace ours
+    for(const k of['streams','ponds'])if(extra[k]?.length)lines[k]=extra[k]} // the file's water is complete and closer, so it replaces ours
   if(!Object.keys(state.servers).length){
     detected=await api('server').catch(()=>null);
     const k=detected?.key||'manual-1';state.servers[k]={name:detected?.name||'My server',markers:[]};state.current=k;

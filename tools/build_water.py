@@ -25,25 +25,33 @@ def tga(path):                                    # run-length 8 or 24 bit, whic
     return a if b[17]&32 else a[::-1]
 
 def world(x,y,s): return [min(W,max(0,round(float((x+.5)*s),1))),min(W,max(0,round(float(W-(y+.5)*s),1)))]
-def follow(cost,guide,s,tube):
+def follow(cost,guide,s,tube,marks=None):
     p=np.array([[x/s-.5,(W-z)/s-.5] for x,z in guide]); h,w=cost.shape
     a=np.maximum(0,(p.min(0)-tube-4).astype(int)); b=np.minimum([w,h],(p.max(0)+tube+5).astype(int))
     t=np.zeros((b[1]-a[1],b[0]-a[0]),'u1'); cv2.polylines(t,[np.int32(np.round(p-a))],False,1,tube*2+1)
     sub=np.where(t>0,cost[a[1]:b[1],a[0]:b[0]],1e5)
     ends=[tuple(np.clip(np.round(q-a).astype(int)[::-1],0,np.array(t.shape)-1)) for q in(p[0],p[-1])]
     q=np.array(route_through_array(sub,*ends,fully_connected=True,geometric=True)[0])[:,::-1]+a
-    qq=np.pad(q.astype(float),((3,3),(0,0)),'edge'); m=np.stack([np.convolve(qq[:,i],np.ones(7)/7,'valid') for i in(0,1)],1)
-    m[0],m[-1]=q[0],q[-1]
-    return [world(x,y,s) for x,y in cv2.approxPolyDP(m.astype('f4')[:,None],4/s,False)[:,0]]
+    if marks is not None: q=q[marks[q[:,1],q[:,0]]>0]                 # short gaps between marks become straight links, long ones stay open
+    def smooth(r):
+        qq=np.pad(r.astype(float),((3,3),(0,0)),'edge'); m=np.stack([np.convolve(qq[:,i],np.ones(7)/7,'valid') for i in(0,1)],1)
+        m[0],m[-1]=r[0],r[-1]; return m
+    out=[]
+    for r in np.split(q,np.nonzero(np.abs(np.diff(q,axis=0)).max(1)>1)[0]+1):
+        r=smooth(r)
+        if out and np.hypot(*(r[0]-out[-1][-1]))*s<150: out[-1]=np.concatenate([out[-1],r])
+        else: out.append(r)
+    return [[world(x,y,s) for x,y in cv2.approxPolyDP(m.astype('f4')[:,None],4/s,False)[:,0]] for m in out if len(m)>1]
 
 def main(fresh,sat,out):
     g=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'water_guides.json')))
     a=tga(fresh); f=(a.max(2)>0).astype('u1'); k=W/f.shape[0]
     d=cv2.distanceTransform(f,2,5); cost=np.where(f>0,1+2/(d+.5),9)
+    near=cv2.dilate(f,np.ones((5,5)))
     m=np.array(Image.open(sat).convert('RGB')).astype('f4'); s=W/m.shape[0]
     R,G,B=[cv2.GaussianBlur(m[...,i],(0,0),.7) for i in range(3)]; bed=R+.9*B-.9*G
     bed=1/(.15+np.clip((bed-cv2.GaussianBlur(bed,(0,0),6))/8,0,1.5)**1.5)
-    streams=[follow(cost,l,k,9) for l in g['fresh']]+[follow(bed,l,s,5) for l in g['sat']]
+    streams=sum([follow(cost,l,k,9,near) for l in g['fresh']]+[follow(bed,l,s,5) for l in g['sat']],[])
     lab,_=nd.label(cv2.morphologyEx(f,cv2.MORPH_OPEN,np.ones((10,10),'u1')),np.ones((3,3)))
     # small marks are 56 m squares around a pond, so they say where it is but not its shape
     dot=lambda x,z:[[round(x+18*np.cos(t),1),round(z+18*np.sin(t),1)] for t in np.arange(0,6.28,np.pi/6)]
