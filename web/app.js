@@ -68,6 +68,7 @@ function drawLayerList(){
     const r=el('input',{type:'radio',name:'base',checked:(state.base||'satellite')===k});r.onchange=()=>{state.base=k;setBase();save()};box.append(el('label',{className:'row'},r,n))}
   for(const d of defs){
     if(d.id==='roads')box.append(el('p',{className:'note',textContent:'Roads and trails'}));
+    if(d.id==='streams')box.append(el('p',{className:'note',textContent:'Rivers and ponds'}));
     if(d.id==='cities')box.append(el('p',{className:'note',textContent:'Places'}));
     if(d.id==='water')box.append(el('p',{className:'note',textContent:'Loot and water'}));
     if(d.id==='car:Ada 4x4')box.append(el('p',{className:'note',textContent:'Possible vehicle spawns'}));
@@ -247,22 +248,24 @@ async function checkUpdate(){
 /* start */
 (async()=>{
   const get=f=>fetch('data/'+f).then(r=>r.json());
-  const[places,cars,spots,lines,animals]=await Promise.all(['places','vehicles','spots','lines','animals'].map(f=>get(f+'.json')));
+  const[places,cars,spots,lines,animals,water]=await Promise.all(['places','vehicles','spots','lines','animals','water'].map(f=>get(f+'.json')));
   try{state=await api('state')}catch(e){document.querySelector('aside').inert=true;toast('Your saved markers could not be read, so nothing will be changed. '+e.message);clearTimeout(toastTimer);return}
   normalise();
   // lines the user loaded from their own file; trail pieces join the matching trail
+  Object.assign(lines,water);
   const extra=await api('extra').catch(()=>null);
-  if(extra){for(const k of Object.keys(TRAILS))lines['trail_'+k].push(...(extra['trail_'+k]||[]));lines.hidden=[...(extra.roads||[]),...(extra.tracks||[])];lines.power=extra.power||[]}
+  if(extra){for(const k of Object.keys(TRAILS))lines['trail_'+k].push(...(extra['trail_'+k]||[]));lines.hidden=[...(extra.roads||[]),...(extra.tracks||[])];lines.power=extra.power||[];
+    lines.streams.push(...(extra.streams||[]));if(extra.ponds?.length)lines.ponds=extra.ponds} // the file's pond outlines are closer, so they replace ours
   if(!Object.keys(state.servers).length){
     detected=await api('server').catch(()=>null);
     const k=detected?.key||'manual-1';state.servers[k]={name:detected?.name||'My server',markers:[]};state.current=k;
   }
   const group=ks=>L.layerGroup(places.filter(p=>ks.includes(p[1])).map(([n,k,x,z])=>L.marker(ll(x,z),{interactive:false,keyboard:false,icon:L.divIcon({className:'place '+k,iconSize:[0,0],html:el('span',{textContent:n})})})));
   // one multi-line per layer keeps panning quick; the dark line underneath is the road's outline
-  for(const[n,z]of[['animals',405],['lines',410],['spots',420],['cars',430]]){const p=map.createPane(n);p.style.zIndex=z;if(n!=='cars')p.style.pointerEvents='none'}
+  for(const[n,z]of[['animals',405],['rivers',407],['lines',410],['spots',420],['cars',430]]){const p=map.createPane(n);p.style.zIndex=z;if(n!=='cars')p.style.pointerEvents='none'}
   const under=L.canvas({padding:.3,pane:'lines'}),strokes=[];
-  const line=(key,...styles)=>L.layerGroup(styles.map(([color,w,dash])=>{
-    const p=L.polyline(lines[key].map(l=>l.map(q=>ll(...q))),{color,weight:w,opacity:1,dashArray:dash,lineCap:dash?'butt':'round',interactive:false,renderer:under,smoothFactor:1});strokes.push([p,w]);return p}));
+  const line=(key,...styles)=>drawn(under,key,styles),drawn=(renderer,key,styles)=>L.layerGroup(styles.map(([color,w,dash])=>{
+    const p=L.polyline(lines[key].map(l=>l.map(q=>ll(...q))),{color,weight:w,opacity:1,dashArray:dash,lineCap:dash?'butt':'round',interactive:false,renderer,smoothFactor:1});strokes.push([p,w]);return p}));
   const widen=()=>{const k=Math.min(1.6,Math.max(.42,1+(map.getZoom()+2.5)*.2));for(const[p,w]of strokes)p.setStyle({weight:w*k})};
   addLayer('roads','Roads',line('roads',['#33261a',5.5],['#ffe9a8',3]),true,{line:'road'});
   addLayer('tracks','Dirt roads and tracks',line('tracks',['#33261a',4],['#d9b27c',2.2]),true,{line:'track'});
@@ -271,6 +274,9 @@ async function checkUpdate(){
   addLayer('rail','Railway',line('rail',['#17191b',4.5],['#f2f2f2',2.2,'8 8']),true,{line:'rail'});
   for(const[k,c]of Object.entries(TRAILS))addLayer('trail_'+k,k[0].toUpperCase()+k.slice(1)+' trail',line('trail_'+k,['#ffffff',5.5],[c,3.2]),true,{line:k});
   if(extra)addLayer('power','Power lines',line('power',['#10181c',3.6],['#6fe3ff',1.8,'12 5']),true,{line:'power'});
+  const river=L.canvas({padding:.3,pane:'rivers'});
+  addLayer('streams','Rivers and streams',drawn(river,'streams',[['#0c3a5c',5.5],['#4fc3f7',3.2]]),true,{line:'stream'});
+  addLayer('ponds','Ponds and lakes',L.layerGroup(lines.ponds.map(l=>L.polygon(l.map(q=>ll(...q)),{color:'#0c3a5c',weight:1.5,fillColor:'#4fc3f7',fillOpacity:.8,interactive:false,renderer:river}))),true,{line:'pond'});
   $('extra').firstChild.data=extra?'Replace the extra lines file':'Load extra lines file';
   map.on('zoomend',widen);widen();
   addLayer('cities','Cities',group(['city']),true);

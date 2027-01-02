@@ -29,6 +29,7 @@ button{padding:6px 10px;background:#30363a;color:inherit;border:1px solid #4a525
 .place.castle svg{position:absolute;transform:translate(-50%,-50%);fill:#e6c8ff;stroke:#2a1838;stroke-width:1.2;paint-order:stroke}.place.castle span{top:18px;font-size:13px;font-weight:600;color:#ecd6ff}
 .plain .place.castle svg{fill:#6b3a94;stroke:#fff}.plain .place.castle span{color:#5b2c83}
 .line.track{background:#d9b27c}.line.power{background:repeating-linear-gradient(90deg,#6fe3ff 0 7px,#10181c 7px 10px)}
+.line.stream,.line.pond{background:#4fc3f7;border-color:#0c3a5c}.line.pond{height:12px;border-radius:50%}
 .line.red,.line.green,.line.blue,.line.yellow{border-color:#fff}.line.red{background:#e8291c}.line.green{background:#17963a}.line.blue{background:#2456e6}.line.yellow{background:#f0c000}
 .btn{display:block;width:max-content;margin-top:8px;padding:6px 10px;background:#30363a;border:1px solid #4a5257;border-radius:5px;cursor:pointer}.btn:hover{background:#3b4348}.btn input{position:absolute;opacity:0;width:1px!important;height:1px;padding:0!important}.btn:focus-within{outline:2px solid #f0b84a}
 .badge{display:block;width:18px;height:18px;flex:none;border-radius:4px;border:1.5px solid #fff;box-shadow:0 0 2px #000}.badge svg{display:block;width:15px;height:15px}#layers .badge{margin:0 -3px 0 -4px}

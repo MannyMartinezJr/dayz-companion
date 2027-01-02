@@ -9,7 +9,7 @@ import (
 
 // Extra lines are an optional file the user loads themselves. It is kept beside
 // the markers, so app updates leave it alone.
-var extraKinds = map[string]bool{"roads": true, "tracks": true, "power": true,
+var extraKinds = map[string]bool{"roads": true, "tracks": true, "power": true, "streams": true, "ponds": true,
 	"trail_red": true, "trail_green": true, "trail_blue": true, "trail_yellow": true}
 
 type extraFile struct {

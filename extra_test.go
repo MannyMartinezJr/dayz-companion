@@ -10,7 +10,7 @@ func TestExtraLines(t *testing.T) {
 	if s.LoadExtra() != nil {
 		t.Fatal("expected nothing")
 	}
-	if err := s.SaveExtra([]byte(`{"kind":"extra lines","lines":{"power":[[[1,2],[3,4]]]}}`)); err != nil {
+	if err := s.SaveExtra([]byte(`{"kind":"extra lines","lines":{"power":[[[1,2],[3,4]]],"streams":[[[1,2],[3,4]]],"ponds":[[[1,2],[3,4],[5,1]]]}}`)); err != nil {
 		t.Fatal(err)
 	}
 	for _, bad := range []string{`{}`, `x`, `{"kind":"extra lines","lines":{"odd":[]}}`,
