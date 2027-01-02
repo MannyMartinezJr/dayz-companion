@@ -1,6 +1,6 @@
 {
- "build": 17,
- "file": "DayZCompanion-17.exe",
- "sha256": "f92e68e405cfe68232710b7217bf576f3982b14b2bc9db8166edddfc549399cb",
- "notes": "Animals are on the map: bears, wolves, boar, deer, farm animals, chickens, hares and foxes, each with its own checkbox. Zoom in to see the smaller ones."
+ "build": 18,
+ "file": "DayZCompanion-18.exe",
+ "sha256": "84622768b89c48108d4e8a911b94f0b04aef25c8ef158a65946d316fa118fa6b",
+ "notes": "Rivers, streams, ponds and lakes are on the map, each with its own checkbox."
 }
