@@ -1,6 +1,6 @@
 {
- "build": 16,
- "file": "DayZCompanion-16.exe",
- "sha256": "2c18ed23bfb4b4ebf660703ca676ee24d1f41a4e2a28e3dfae90dc0cccf85cda",
- "notes": "Road signs near Rogovo and in Polyana now place your dot, and signs are easier to read at night and against the sky. Includes the new app icon."
+ "build": 17,
+ "file": "DayZCompanion-17.exe",
+ "sha256": "f92e68e405cfe68232710b7217bf576f3982b14b2bc9db8166edddfc549399cb",
+ "notes": "Animals are on the map: bears, wolves, boar, deer, farm animals, chickens, hares and foxes, each with its own checkbox. Zoom in to see the smaller ones."
 }
