@@ -1,6 +1,6 @@
 {
- "build": 19,
- "file": "DayZCompanion-19.exe",
- "sha256": "909d78ed83a20368b87307fda2fe64939c067c775391f19ec6aa41e6babe2e0d",
- "notes": "Rivers, streams, ponds and lakes are on the map, each with its own checkbox. Load the new extra lines file for the closest outlines."
+ "build": 20,
+ "file": "DayZCompanion-20.exe",
+ "sha256": "e32f52429a778ad6a804dc170e47fce325848572dd7d85edcfb7ea7421c0cc35",
+ "notes": "Roads and trails were checked against iZurvive's current map: about 8 km moved onto the right spot, trail colors now start and stop where they should. The signs at Volchiy pik and in Pavlovo now place your dot."
 }
