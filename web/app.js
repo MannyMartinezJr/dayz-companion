@@ -39,6 +39,15 @@ const bounds=[[0,0],[SIZE,SIZE]],ll=(x,z)=>L.latLng(z,x);
 const bases={satellite:L.imageOverlay('data/map.jpg',bounds),plain:L.imageOverlay('data/simple.jpg',bounds)};map.fitBounds(bounds);
 function setBase(){const b=state.base==='plain'?'plain':'satellite';for(const k in bases)k===b?bases[k].addTo(map).bringToBack():bases[k].remove();document.body.classList.toggle('plain',b==='plain');for(const g in SPOTS)for(const d of SPOTS[g].dots)d.setStyle?.({fillColor:SPOTS[g][b]})}
 const SPOTS={water:{name:'Drinking water',satellite:'#0891b2',plain:'#0891b2',dots:[],zoom:-4,icon:'<path d="M8 1.200c2.600 3.500 4.600 6 4.600 8.600a4.600 4.600 0 0 1-9.200 0C3.400 7.200 5.400 4.700 8 1.200z" fill="#fff" stroke="none"/>'},blds:{name:'Buildings',satellite:'#f3e6c8',plain:'#6d5a48',dots:[]},med:{name:'Medical',satellite:'#d400c8',plain:'#d400c8',dots:[],zoom:-4,icon:'<path d="M8 3v10M3 8h10" stroke-width="3"/>'},police:{name:'Police stations',satellite:'#1e2f8f',plain:'#1e2f8f',dots:[],zoom:-4,icon:'<path d="M8 .8 14 3v4.500c0 3.700-2.500 6.300-6 7.700-3.500-1.400-6-4-6-7.700V3z" fill="#fff" stroke="none"/><path d="M8.0 4.2L8.9 6.6L11.4 6.7L9.4 8.3L10.1 10.7L8.0 9.3L5.9 10.7L6.6 8.3L4.6 6.7L7.1 6.6z" fill="#1e2f8f" stroke="none"/>'},store:{name:'Stores',satellite:'#0a6cc4',plain:'#0a6cc4',dots:[],zoom:-3.5,icon:'<path d="M1.5 2.5h2l2 7.5h6.5l2-5.5H4.2" stroke-width="1.8"/><g fill="#fff" stroke="none"><circle cx="6.3" cy="13" r="1.5"/><circle cx="11.3" cy="13" r="1.5"/></g>'},food:{name:'Food stands',satellite:'#c2410c',plain:'#c2410c',dots:[],zoom:-2.5,icon:'<path d="M4 1.500v4a1.800 1.800 0 0 0 3.600 0v-4M5.800 1.500V14.500M11.800 14.500v-13c-2 1-2.600 4-2.300 7h2.300" stroke-width="1.500"/>'},news:{name:'News stands',satellite:'#4b5563',plain:'#4b5563',dots:[],zoom:-2.5,icon:'<path d="M2 2.500h12v11H2z" stroke-width="1.400"/><path d="M4.200 5.300h7.600M9 8.300h2.800M9 10.800h2.800" stroke-width="1.300"/><path d="M4.200 7.600h3v3.600h-3z" fill="#fff" stroke="none"/>'},stand:{name:'Hunting stands',satellite:'#8a4b12',plain:'#8a4b12',dots:[],zoom:-3,icon:'<path d="M2 4.6 8 1l6 3.6z" fill="#fff" stroke="none"/><path d="M4 4.5V8h8V4.5M4 8 2.5 15M12 8l1.500 7M6.500 8v7M9.500 8v7M6.500 10.300h3M6.500 12.700h3" stroke-width="1.300"/>'},mil:{name:'Military',satellite:'#ff7a6b',plain:'#b3261a',dots:[],zoom:-3,r:8},wreck:{name:'Wrecks',satellite:'#a9c3d6',plain:'#3f6480',dots:[]}};
+// where herds live, in the game's own circles; drawn as a ring with the animal in the middle
+const ANIMALS={bear:['Bears','🐻','#ff4d3d'],wolf:['Wolves','🐺','#c9a7ff'],boar:['Wild boar','🐗','#ff9f43'],deer:['Red deer','🦌','#ffe14d'],roe:['Roe deer','🦌','#b6f04a'],cow:['Cows','🐄','#ffffff'],pig:['Pigs','🐖','#ff9ecb'],sheep:['Sheep and goats','🐑','#9be7ff'],hen:['Chickens','🐔','#ffc9a3'],hare:['Hares','🐇','#5ff0c0'],fox:['Foxes','🦊','#ff7a2f']};
+const USES={Graze:'grazing',Rest:'resting',Water:'drinking',HuntingGround:'hunting'};
+const AnimalArea=L.Circle.extend({_updatePath(){
+  L.Circle.prototype._updatePath.call(this);
+  const r=this._radius,c=this._renderer._ctx;if(!this._renderer._drawing||this._empty()||r<7)return;
+  c.save();c.globalAlpha=1;c.font=Math.round(Math.min(22,r*1.3))+'px "Segoe UI Emoji","Noto Color Emoji",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#000';
+  c.fillText(this.options.face,this._point.x,this._point.y);c.restore();
+}});
 const badge=g=>Object.assign(el('span',{className:'badge',innerHTML:'<svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-linejoin="round" aria-hidden="true">'+g.icon+'</svg>'}),{style:'background:'+g.satellite});
 const grid=(x,z)=>[x,SIZE-z].map(v=>String(Math.floor(v/100)).padStart(3,'0')).join(' ');
 const inside=p=>p.lat>=0&&p.lng>=0&&p.lat<SIZE&&p.lng<SIZE;
@@ -47,14 +56,14 @@ map.on('mouseout',()=>$('coords').textContent='');
 
 /* layers */
 const defs=[];
-function addLayer(id,name,layer,on,{color,num,minZoom=-9,line}={}){defs.push({id,name,layer,on,color,num,minZoom,line})}
+function addLayer(id,name,layer,on,{color,num,minZoom=-9,line,animal}={}){defs.push({id,name,layer,on,color,num,minZoom,line,animal})}
 const isOn=d=>state.layers[d.id]??d.on;
 function syncLayers(){
   for(const d of defs){const show=isOn(d)&&map.getZoom()>=d.minZoom;
     if(show&&!map.hasLayer(d.layer))d.layer.addTo(map);if(!show&&map.hasLayer(d.layer))d.layer.remove()}
 }
 function drawLayerList(){
-  const box=$('layers');box.replaceChildren();
+  const box=$('layers'),herds=defs.filter(d=>d.animal);let tally;box.replaceChildren();
   for(const[k,n]of[['satellite','Satellite background'],['plain','Plain background']]){
     const r=el('input',{type:'radio',name:'base',checked:(state.base||'satellite')===k});r.onchange=()=>{state.base=k;setBase();save()};box.append(el('label',{className:'row'},r,n))}
   for(const d of defs){
@@ -62,10 +71,18 @@ function drawLayerList(){
     if(d.id==='cities')box.append(el('p',{className:'note',textContent:'Places'}));
     if(d.id==='water')box.append(el('p',{className:'note',textContent:'Loot and water'}));
     if(d.id==='car:Ada 4x4')box.append(el('p',{className:'note',textContent:'Possible vehicle spawns'}));
-    const c=el('input',{type:'checkbox',checked:isOn(d)});c.onchange=()=>{state.layers[d.id]=c.checked;syncLayers();save()};
+    if(d===herds[0]){
+      box.append(el('p',{className:'note',textContent:'Animals: circles show where each can spawn or roam. Only some are in use at a time. Zoom in for the smaller animals.'}));
+      const all=el('input',{type:'checkbox'});
+      tally=()=>{const n=herds.filter(isOn).length;all.checked=n===herds.length;all.indeterminate=n>0&&n<herds.length};tally();
+      all.onchange=()=>{for(const h of herds)state.layers[h.id]=all.checked;drawLayerList();syncLayers();save()};
+      box.append(el('label',{className:'row'},all,'All animals'));
+    }
+    const c=el('input',{type:'checkbox',checked:isOn(d)});c.onchange=()=>{state.layers[d.id]=c.checked;if(d.animal)tally();syncLayers();save()};
     const r=el('label',{className:'row'},c);
     if(d.line)r.append(el('span',{className:'line '+d.line}));
-    if(SPOTS[d.id]?.icon)r.append(badge(SPOTS[d.id]));else if(d.color)r.append(Object.assign(el('span',{className:'dot'}),{style:'background:'+d.color}));
+    if(d.animal)r.append(Object.assign(el('span',{className:'face',textContent:ANIMALS[d.animal][1]}),{style:'border-color:'+d.color}));
+    else if(SPOTS[d.id]?.icon)r.append(badge(SPOTS[d.id]));else if(d.color)r.append(Object.assign(el('span',{className:'dot'}),{style:'background:'+d.color}));
     r.append(d.name);if(d.num)r.append(el('span',{className:'num',textContent:d.num}));box.append(r);
     if(d.id==='tiers')for(const[n,k]of[['Tier 1, coast','#50aaff'],['Tier 2','#5ad26e'],['Tier 3','#ffbe3c'],['Tier 4, best military','#ff5046']])
       box.append(el('div',{className:'row sub'},Object.assign(el('span',{className:'dot'}),{style:'background:'+k}),n));
@@ -73,7 +90,7 @@ function drawLayerList(){
 }
 
 /* names on hover: finds the nearest shown dot, since 11,679 separate hover targets would be slow */
-function hoverSpots({types,spots}){
+function hoverSpots({types,spots},animals){
   const cell=100,grid_=new Map(),key=(x,z)=>x*1000+z,tip=L.tooltip({direction:'top',offset:[0,-6]});
   for(const s of spots){const k=key(Math.floor(s[0]/cell),Math.floor(s[1]/cell));grid_.has(k)?grid_.get(k).push(s):grid_.set(k,[s])}
   let shown=null;const hide=()=>{if(shown){tip.remove();shown=null}};
@@ -83,7 +100,16 @@ function hoverSpots({types,spots}){
     if(on.length&&!overCar){const cx=Math.floor(x/cell),cz=Math.floor(z/cell);
       for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const s of grid_.get(key(cx+i,cz+j))||[]){
         const g=types[s[2]][2],d=((s[0]-x)**2+(s[1]-z)**2)*(g==='water'?.2:1);if(d<far&&on.includes(g)){far=d;best=s}}}
-    if(!best)return hide();if(best===shown)return;
+    if(!best){
+      if(overCar)return hide();
+      const here=[];for(const d of defs)if(d.animal&&map.hasLayer(d.layer)){
+        const uses=new Set(animals[d.animal].filter(a=>(a[0]-x)**2+(a[1]-z)**2<=a[2]**2).map(a=>USES[animals.uses[a[3]]]||''));
+        if(uses.size){const u=[...uses].filter(Boolean).join(', ');here.push(d.name+(u?' ('+u+')':''))}}
+      if(!here.length)return hide();
+      const text=here.join(' · ');if(shown!==text){tip.setContent(el('span',{textContent:text}));shown=text}
+      tip.setLatLng(e.latlng).addTo(map);return;
+    }
+    if(best===shown)return;
     const[n,loot]=types[best[2]];shown=best;tip.setLatLng(ll(best[0],best[1])).setContent(el('span',{textContent:n+(loot?', '+loot+' loot':'')+', grid '+grid(best[0],best[1])})).addTo(map);
   });
   map.on('mouseout zoomstart',hide);hideSpot=hide;
@@ -221,7 +247,7 @@ async function checkUpdate(){
 /* start */
 (async()=>{
   const get=f=>fetch('data/'+f).then(r=>r.json());
-  const[places,cars,spots,lines]=await Promise.all(['places','vehicles','spots','lines'].map(f=>get(f+'.json')));
+  const[places,cars,spots,lines,animals]=await Promise.all(['places','vehicles','spots','lines','animals'].map(f=>get(f+'.json')));
   try{state=await api('state')}catch(e){document.querySelector('aside').inert=true;toast('Your saved markers could not be read, so nothing will be changed. '+e.message);clearTimeout(toastTimer);return}
   normalise();
   // lines the user loaded from their own file; trail pieces join the matching trail
@@ -233,7 +259,7 @@ async function checkUpdate(){
   }
   const group=ks=>L.layerGroup(places.filter(p=>ks.includes(p[1])).map(([n,k,x,z])=>L.marker(ll(x,z),{interactive:false,keyboard:false,icon:L.divIcon({className:'place '+k,iconSize:[0,0],html:el('span',{textContent:n})})})));
   // one multi-line per layer keeps panning quick; the dark line underneath is the road's outline
-  for(const[n,z]of[['lines',410],['spots',420],['cars',430]]){const p=map.createPane(n);p.style.zIndex=z;if(n!=='cars')p.style.pointerEvents='none'}
+  for(const[n,z]of[['animals',405],['lines',410],['spots',420],['cars',430]]){const p=map.createPane(n);p.style.zIndex=z;if(n!=='cars')p.style.pointerEvents='none'}
   const under=L.canvas({padding:.3,pane:'lines'}),strokes=[];
   const line=(key,...styles)=>L.layerGroup(styles.map(([color,w,dash])=>{
     const p=L.polyline(lines[key].map(l=>l.map(q=>ll(...q))),{color,weight:w,opacity:1,dashArray:dash,lineCap:dash?'butt':'round',interactive:false,renderer:under,smoothFactor:1});strokes.push([p,w]);return p}));
@@ -255,8 +281,11 @@ async function checkUpdate(){
   const canvas=L.canvas({padding:.3,pane:'spots'});
   for(const[x,z,t]of spots.spots){const g=SPOTS[spots.types[t][2]];g.dots.push(g.icon?L.marker(ll(x,z),{interactive:false,keyboard:false,zIndexOffset:g===SPOTS.water?2000:0,icon:L.divIcon({className:'',iconSize:[18,18],html:badge(g)})}):L.circle(ll(x,z),{radius:g.r??6,stroke:false,fillOpacity:.85,interactive:false,renderer:canvas}))}
   for(const[id,g]of Object.entries(SPOTS))addLayer(id,g.name,L.layerGroup(g.dots),true,{minZoom:g.zoom??-2,color:g.satellite,num:g.dots.length});
-  hoverSpots(spots);
+  hoverSpots(spots,animals);
   addLayer('tiers','Loot tiers',L.imageOverlay('data/tiers.png',bounds,{opacity:.28}),false);
+  const herd=L.canvas({padding:.3,pane:'animals'});
+  for(const[k,[n,face,color]]of Object.entries(ANIMALS))
+    addLayer('animal:'+k,n,L.layerGroup(animals[k].map(([x,z,r])=>new AnimalArea(ll(x,z),{radius:r,color,weight:1.5,opacity:.9,fillOpacity:.13,face,interactive:false,renderer:herd}))),true,{color,num:animals[k].length,animal:k,minZoom:{bear:-9,wolf:-9,hen:-3,hare:-3,fox:-3}[k]??-3.5});
   const top=L.canvas({padding:.3,pane:'cars'});
   for(const[n,pts]of Object.entries(cars).sort((a,b)=>Object.keys(CARS).indexOf(a[0])-Object.keys(CARS).indexOf(b[0])))
     addLayer('car:'+n,n,L.layerGroup(pts.map(([x,z])=>L.circleMarker(ll(x,z),{radius:5,color:'#000',weight:1.5,fillColor:CARS[n],fillOpacity:1,renderer:top}).bindTooltip(n+' spawn, grid '+grid(x,z)).on('mouseover',()=>{overCar=true;hideSpot()}).on('mouseout',()=>overCar=false))),n!=='Boat',{color:CARS[n],num:pts.length});
